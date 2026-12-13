@@ -20,6 +20,10 @@ public sealed class SettingsViewModel : ObservableObject
         + "Non-Steam games added by Steam or other tools are kept, and shortcuts.vdf is backed up first."
         + "\r\nAre you sure you want to continue?";
 
+    public const string DiagnosticsCopied =
+        "UWPHook's diagnostics are on your clipboard. Paste them into your bug report: they say which UWPHook ran on "
+        + "which Windows, the settings it ran with, and the end of application.log. Your SteamGridDB key is not included.";
+
     public const string StillRemoving = "UWPHook is still removing its shortcuts. Please wait until it finishes: it may have closed Steam, and it starts Steam again when it is done.";
 
     private const string ApiKeyPage = "https://www.steamgriddb.com/profile/preferences/api";
@@ -145,6 +149,14 @@ public sealed class SettingsViewModel : ObservableObject
     /// <summary>Settings → Diagnostics: the log folder, for a user asked to attach application.log.</summary>
     private void OpenLogFolder()
     {
+        try
+        {
+            host.OpenLogFolder();
+        }
+        catch (Exception e)
+        {
+            dialogs.ReportError(e, "Opening UWPHook's log folder failed.");
+        }
     }
 
     /// <summary>
@@ -153,6 +165,18 @@ public sealed class SettingsViewModel : ObservableObject
     /// </summary>
     private void CopyDiagnostics()
     {
+        try
+        {
+            host.CopyToClipboard(DiagnosticsReport.Compose(host.Environment, settings.Current, host.ReadLogTail()));
+        }
+        catch (Exception e)
+        {
+            // The Windows clipboard can be held by another app, and the log may be unreadable.
+            dialogs.ReportError(e, "Copying the diagnostics failed.");
+            return;
+        }
+
+        dialogs.Show(MessageSeverity.Information, DiagnosticsCopied);
     }
 
     private void GetApiKey()

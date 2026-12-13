@@ -22,5 +22,18 @@ public static class InstallLayout
     /// Velopack install updates itself and carries its own stub, a loose folder does neither.
     /// </summary>
     /// <param name="processPath">The running exe's path; null or empty when Windows did not report one.</param>
-    public static InstallKind KindOf(string? processPath) => InstallKind.Unknown;
+    public static InstallKind KindOf(string? processPath)
+    {
+        // Not System.IO.Path: Core is tested on Linux, where a backslash is not a separator.
+        var parts = (processPath ?? "").Split('\\', '/');
+        if (parts.Length < 2) return InstallKind.Unknown;
+
+        // <root>\current\UWPHook.exe: the folder the exe sits in is the part before its file name.
+        return parts[^2].Equals(VelopackCurrentFolder, StringComparison.OrdinalIgnoreCase)
+            ? InstallKind.Velopack
+            : InstallKind.LooseFolder;
+    }
+
+    /// <summary>The folder a Velopack install runs the app from; its parent is the install's root.</summary>
+    private const string VelopackCurrentFolder = "current";
 }

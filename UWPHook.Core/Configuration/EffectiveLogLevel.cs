@@ -13,5 +13,10 @@ public static class EffectiveLogLevel
     /// </summary>
     public const AppLogLevel LaunchFloor = AppLogLevel.Information;
 
-    public static AppLogLevel Of(AppLogLevel configured, bool isLaunch) => configured;
+    /// <summary>
+    /// The level to write at. <see cref="AppLogLevel"/> is ordered from the least to the most verbose, so the floor
+    /// only ever raises the level: a user who asked for DEBUG or TRACE still gets it in a launch.
+    /// </summary>
+    public static AppLogLevel Of(AppLogLevel configured, bool isLaunch) =>
+        isLaunch && configured < LaunchFloor ? LaunchFloor : configured;
 }
