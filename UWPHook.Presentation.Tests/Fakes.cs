@@ -3,6 +3,7 @@ using UWPHook.Core.Artwork;
 using UWPHook.Core.Catalog;
 using UWPHook.Core.Configuration;
 using UWPHook.Core.Diagnostics;
+using UWPHook.Core.Install;
 using UWPHook.Core.Steam;
 
 namespace UWPHook.Presentation.Tests;
@@ -108,13 +109,27 @@ public sealed class FakeSteam(string? installFolder, params SteamUser[] users) :
 
 public sealed class FakeHost : IAppHost
 {
-    public string Version => "2.15.0.0";
+    public AppEnvironment Environment { get; set; } = new("2.15.0.0", "10.0.26100.0", "X64", InstallKind.Velopack);
     public List<string> OpenedUrls { get; } = [];
     public List<AppLogLevel> AppliedLevels { get; } = [];
+    public List<string> Copied { get; } = [];
+    public int LogFolderOpens { get; private set; }
+    public string LogTail { get; set; } = "";
+    public Exception? ClipboardFailure { get; set; }
 
     public void OpenUrl(string url) => OpenedUrls.Add(url);
 
     public void ApplyLogLevel(AppLogLevel level) => AppliedLevels.Add(level);
+
+    public void OpenLogFolder() => LogFolderOpens++;
+
+    public string ReadLogTail() => LogTail;
+
+    public void CopyToClipboard(string text)
+    {
+        if (ClipboardFailure is not null) throw ClipboardFailure;
+        Copied.Add(text);
+    }
 }
 
 public sealed class RecordingLog : ILog

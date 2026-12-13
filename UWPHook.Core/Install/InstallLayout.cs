@@ -16,4 +16,11 @@ public static class InstallLayout
     /// portable folder. It stays the single seam for this decision.
     /// </summary>
     public static string StableExePath(string processPath) => processPath;
+
+    /// <summary>
+    /// Where <paramref name="processPath"/> says UWPHook runs from, for the log and the diagnostics report: a
+    /// Velopack install updates itself and carries its own stub, a loose folder does neither.
+    /// </summary>
+    /// <param name="processPath">The running exe's path; null or empty when Windows did not report one.</param>
+    public static InstallKind KindOf(string? processPath) => InstallKind.Unknown;
 }

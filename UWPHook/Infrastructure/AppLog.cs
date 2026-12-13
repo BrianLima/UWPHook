@@ -14,14 +14,18 @@ namespace UWPHook.Infrastructure
     {
         private static readonly LoggingLevelSwitch levelSwitch = new LoggingLevelSwitch();
 
-        /// <param name="level">The level chosen in Settings; read once the log exists, so loading the settings is logged too.</param>
+        /// <summary>The folder with the log, the settings and the backups; Settings → Diagnostics opens it.</summary>
+        public static string Folder { get; } =
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Briano", "UWPHook");
+
+        public static string FilePath { get; } = Path.Combine(Folder, "application.log");
+
+        /// <param name="level">The level to write at; read once the log exists, so loading the settings is logged too.</param>
         public static void Configure(Func<AppLogLevel> level)
         {
-            string loggerFilePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Briano", "UWPHook", "application.log");
-
             Log.Logger = new LoggerConfiguration()
                 .MinimumLevel.ControlledBy(levelSwitch)
-                .WriteTo.File(path: loggerFilePath, rollOnFileSizeLimit: true, fileSizeLimitBytes: 10485760, retainedFileCountLimit: 5)
+                .WriteTo.File(path: FilePath, rollOnFileSizeLimit: true, fileSizeLimitBytes: 10485760, retainedFileCountLimit: 5)
                 .CreateLogger();
 
             // Switch to Info first so the chosen level is announced in the log, then to the chosen level.
@@ -29,24 +33,27 @@ namespace UWPHook.Infrastructure
             ApplyLevel(level());
         }
 
-        /// <summary>Applies the level picked in Settings.</summary>
+        /// <summary>Applies the level picked in Settings, or the one a launch raised it to.</summary>
         public static void ApplyLevel(AppLogLevel level)
         {
-            switch (level)
-            {
-                case AppLogLevel.Debug:
-                    Log.Information("Init log with DEBUG level.");
-                    levelSwitch.MinimumLevel = LogEventLevel.Debug;
-                    break;
-                case AppLogLevel.Trace:
-                    Log.Information("Init log with TRACE level.");
-                    levelSwitch.MinimumLevel = LogEventLevel.Verbose;
-                    break;
-                default:
-                    Log.Information("Init log with ERROR level.");
-                    levelSwitch.MinimumLevel = LogEventLevel.Error;
-                    break;
-            }
+            Log.Information("Init log with {Level:l} level.", Name(level));
+            levelSwitch.MinimumLevel = Minimum(level);
         }
+
+        private static string Name(AppLogLevel level) => level switch
+        {
+            AppLogLevel.Information => "INFO",
+            AppLogLevel.Debug => "DEBUG",
+            AppLogLevel.Trace => "TRACE",
+            _ => "ERROR",
+        };
+
+        private static LogEventLevel Minimum(AppLogLevel level) => level switch
+        {
+            AppLogLevel.Information => LogEventLevel.Information,
+            AppLogLevel.Debug => LogEventLevel.Debug,
+            AppLogLevel.Trace => LogEventLevel.Verbose,
+            _ => LogEventLevel.Error,
+        };
     }
 }

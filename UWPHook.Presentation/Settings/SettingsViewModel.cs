@@ -48,12 +48,14 @@ public sealed class SettingsViewModel : ObservableObject
         RemoveShortcutsCommand = new AsyncRelayCommand(RemoveShortcutsAsync);
         OpenLinkCommand = new RelayCommand<string>(url => host.OpenUrl(url!));
         GetApiKeyCommand = new RelayCommand(GetApiKey);
+        OpenLogFolderCommand = new RelayCommand(OpenLogFolder);
+        CopyDiagnosticsCommand = new RelayCommand(CopyDiagnostics);
     }
 
     /// <summary>Raised after a successful save: the window closes.</summary>
     public event EventHandler? CloseRequested;
 
-    public string Title => "UWPHook version " + host.Version;
+    public string Title => "UWPHook version " + host.Environment.Version;
 
     public SettingsForm Form { get; }
 
@@ -79,6 +81,8 @@ public sealed class SettingsViewModel : ObservableObject
     public IAsyncRelayCommand RemoveShortcutsCommand { get; }
     public IRelayCommand<string> OpenLinkCommand { get; }
     public IRelayCommand GetApiKeyCommand { get; }
+    public IRelayCommand OpenLogFolderCommand { get; }
+    public IRelayCommand CopyDiagnosticsCommand { get; }
 
     /// <summary>Saves and closes; when saving fails the error is shown and the window stays open with the edits.</summary>
     private void Save()
@@ -136,6 +140,19 @@ public sealed class SettingsViewModel : ObservableObject
 
         dialogs.Show(MessageSeverity.Information, StillRemoving);
         return false;
+    }
+
+    /// <summary>Settings → Diagnostics: the log folder, for a user asked to attach application.log.</summary>
+    private void OpenLogFolder()
+    {
+    }
+
+    /// <summary>
+    /// Settings → Diagnostics: a report for a bug report on the clipboard. It never carries the SteamGridDB
+    /// key: <see cref="AppSettings"/> keeps the key out of its own text.
+    /// </summary>
+    private void CopyDiagnostics()
+    {
     }
 
     private void GetApiKey()

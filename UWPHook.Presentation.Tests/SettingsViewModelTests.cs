@@ -398,4 +398,74 @@ public sealed class SettingsViewModelTests
 
         public IReadOnlyList<SteamUser> Users(string installFolder) => throw new UnauthorizedAccessException("userdata");
     }
+
+    // The combo box in Settings is ERROR, INFO, DEBUG, TRACE: the form maps a level to the index of its item and back.
+    [Theory]
+    [InlineData(AppLogLevel.Error, 0)]
+    [InlineData(AppLogLevel.Information, 1)]
+    [InlineData(AppLogLevel.Debug, 2)]
+    [InlineData(AppLogLevel.Trace, 3)]
+    public void LogLevel_RoundTripsThroughTheIndexOfItsComboBoxItem(AppLogLevel level, int index)
+    {
+        var form = SettingsForm.From(AppSettings.Defaults with { LogLevel = level });
+
+        Assert.Equal(index, form.LogLevelIndex);
+        Assert.Equal(level, form.ApplyTo(AppSettings.Defaults).LogLevel);
+    }
+
+    // An index no item has (a hand-edited file, or a combo box that lost its selection) keeps the stored level.
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(4)]
+    public void LogLevel_AnIndexWithoutAnItem_KeepsTheStoredLevel(int index)
+    {
+        var form = SettingsForm.From(Stored);
+        form.LogLevelIndex = index;
+
+        Assert.Equal(Stored.LogLevel, form.ApplyTo(Stored).LogLevel);
+    }
+
+    [Fact]
+    public void OpenLogFolder_OpensTheFolderWithTheLog()
+    {
+        ViewModel().OpenLogFolderCommand.Execute(null);
+
+        Assert.Equal(1, _host.LogFolderOpens);
+    }
+
+    [Fact]
+    public void CopyDiagnostics_PutsTheReportOnTheClipboard_AndSaysSo()
+    {
+        _host.LogTail = "the last line of the log";
+
+        ViewModel().CopyDiagnosticsCommand.Execute(null);
+
+        var report = Assert.Single(_host.Copied);
+        Assert.Contains("2.15.0.0", report);
+        Assert.Contains("the last line of the log", report);
+        Assert.Contains("Seconds = 3", report);
+        Assert.Single(_dialogs.Messages, shown => shown.Severity == MessageSeverity.Information);
+    }
+
+    // The report is pasted into public issues: the key stays out of it, as AppSettings' own text does.
+    [Fact]
+    public void CopyDiagnostics_NeverCopiesTheSteamGridDbKey()
+    {
+        ViewModel().CopyDiagnosticsCommand.Execute(null);
+
+        var report = Assert.Single(_host.Copied);
+        Assert.DoesNotContain("= " + Stored.SteamGridDbApiKey, report);
+        Assert.Contains("SteamGridDbApiKey = (set)", report);
+    }
+
+    // The Windows clipboard can be held by another app; Settings says so instead of dying.
+    [Fact]
+    public void CopyDiagnostics_WhenTheClipboardRefuses_ReportsIt()
+    {
+        _host.ClipboardFailure = new InvalidOperationException("the clipboard is busy");
+
+        ViewModel().CopyDiagnosticsCommand.Execute(null);
+
+        Assert.Single(_dialogs.Errors, error => error.Exception == _host.ClipboardFailure);
+    }
 }

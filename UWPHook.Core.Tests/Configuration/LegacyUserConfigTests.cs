@@ -70,6 +70,8 @@ public class LegacyUserConfigTests
         Assert.Equal(AppSettings.Defaults,
             Parse(UserConfig(Setting("StreamMode", "maybe") + Setting("Seconds", "five") + Setting("SelectedLogLevel", "x"))));
 
+    // 2.14's combo box was ERROR, DEBUG, TRACE. 2.15 added INFO between ERROR and DEBUG, so its own indexes moved;
+    // these are 2.14's, and an imported setting has to keep meaning what the user picked back then.
     [Theory]
     [InlineData("0", AppLogLevel.Error)]
     [InlineData("1", AppLogLevel.Debug)]
@@ -77,6 +79,11 @@ public class LegacyUserConfigTests
     [InlineData("7", AppLogLevel.Error)]
     public void TryParse_TheLogLevelIndex(string index, AppLogLevel level) =>
         Assert.Equal(level, Parse(UserConfig(Setting("SelectedLogLevel", index))).LogLevel);
+
+    [Fact]
+    public void TryParse_NeverImportsTheLogLevelInfo_WhichNoVersionOf214Could() =>
+        Assert.DoesNotContain(AppLogLevel.Information,
+            new[] { "0", "1", "2", "3", "x" }.Select(index => Parse(UserConfig(Setting("SelectedLogLevel", index))).LogLevel));
 
     [Fact]
     public void TryParse_ArtworkIndexes_WithoutTheirLists_UseTheListsOf214() =>
