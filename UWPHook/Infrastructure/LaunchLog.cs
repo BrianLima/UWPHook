@@ -1,0 +1,111 @@
+using System.Collections;
+using System.Diagnostics;
+using Serilog;
+using UWPHook.Core.Configuration;
+using UWPHook.Core.Launch;
+
+namespace UWPHook.Infrastructure
+{
+    /// <summary>
+    /// The trail one launch leaves in application.log. A launch opens no window and has nobody watching it, so the
+    /// log is the only account of what happened; it is written at Information, which
+    /// <see cref="EffectiveLogLevel"/> guarantees a launch. Static state is honest here: one launch is one game in
+    /// one process. No line may throw, and none may wait.
+    /// </summary>
+    internal static class LaunchLog
+    {
+        private static readonly Stopwatch Session = Stopwatch.StartNew();
+
+        private static TimeSpan activatedAt;
+
+        /// <summary>Which UWPHook is running, on which Windows: the first thing a reader of the log needs.</summary>
+        public static void Header() => Guarded(() =>
+        {
+            var app = WindowsAppEnvironment.Current;
+            Log.Information("UWPHook {Version} launching a game: Windows {WindowsBuild}, {Architecture} process, {Install} install",
+                app.Version, app.WindowsBuild, app.ProcessArchitecture, app.Install);
+        });
+
+        /// <summary>What Steam asked for, and the settings that change how the launch behaves.</summary>
+        public static void Request(LaunchRequest request, AppSettings settings, TimeSpan poll) => Guarded(() =>
+            Log.Information(
+                "Launch request: {Aumid}, package {FamilyName}, executable {Executable}, extra arguments {ExtraArguments}; "
+                + "stream mode {StreamMode}, looking for the game every {PollSeconds} s",
+                request.Aumid, request.PackageFamilyName, request.Executable, request.ExtraArguments,
+                settings.StreamMode, poll.TotalSeconds));
+
+        /// <summary>
+        /// Every <c>Steam*</c> environment variable, with its value: what Steam told UWPHook about this launch, and
+        /// the only evidence of whether it marks a streamed one. They are enumerated, never looked up by name:
+        /// which ones exist is the finding. None of them is a secret.
+        /// </summary>
+        public static void SteamEnvironment() => Guarded(() =>
+        {
+            var variables = Environment.GetEnvironmentVariables()
+                .Cast<DictionaryEntry>()
+                .Where(entry => entry.Key.ToString()?.StartsWith("Steam", StringComparison.OrdinalIgnoreCase) is true)
+                .ToDictionary(entry => entry.Key.ToString()!, entry => entry.Value?.ToString() ?? "");
+
+            Log.Information("Steam environment variables ({Count}): {@SteamVariables}", variables.Count, variables);
+        });
+
+        public static void SplashShown() => Guarded(() => Log.Information("Stream mode: the splash is up"));
+
+        public static void SplashClosed(TimeSpan up) => Guarded(() =>
+            Log.Information("Stream mode: the splash was closed after {Milliseconds} ms", Milliseconds(up)));
+
+        /// <summary>What Windows' activation manager answered, and how long it took to answer.</summary>
+        public static void Activated(int processId, TimeSpan took)
+        {
+            activatedAt = Session.Elapsed;
+            Guarded(() => Log.Information("Activated: process id {ProcessId}, in {Milliseconds} ms", processId, Milliseconds(took)));
+        }
+
+        public static void Foreground(ForegroundResult result) => Guarded(() =>
+            Log.Information("Bringing the game to the front: {Result}", result));
+
+        /// <summary>The game is really running: the first process of its package, and how long it kept Steam waiting.</summary>
+        public static void FirstProcess(int processId, string name) => Guarded(() =>
+            Log.Information("First process of the package: {ProcessId} ({ProcessName}), {Milliseconds} ms after activation",
+                processId, name, Milliseconds(Session.Elapsed - activatedAt)));
+
+        public static void PackageGone(TimeSpan grace) => Guarded(() =>
+            Log.Information("No process of the package is left; it has {GraceSeconds} s to come back", grace.TotalSeconds));
+
+        /// <summary>How the session ended, and how long Steam counted it as playing.</summary>
+        public static void Finished(LaunchRequest request, SessionOutcome outcome) => Guarded(() =>
+        {
+            var seconds = (long)Session.Elapsed.TotalSeconds;
+            switch (outcome)
+            {
+                case SessionOutcome.NeverStarted:
+                    // Error, so it is written even at the ERROR level: a game that never ran is worth noticing.
+                    Log.Error("No process of {FamilyName} was seen in the {Seconds} s after launching {Aumid}; the game may have failed to start",
+                        request.PackageFamilyName, seconds, request.Aumid);
+                    break;
+                case SessionOutcome.WatcherFailed:
+                    Log.Error("Gave up watching {Aumid} ({FamilyName}) after {Seconds} s: looking for its processes failed {Count} times in a row",
+                        request.Aumid, request.PackageFamilyName, seconds, GameSession.MaxConsecutiveWatcherFailures);
+                    break;
+                default:
+                    Log.Information("Session for {Aumid} finished: {Outcome}, after {Seconds} s", request.Aumid, outcome, seconds);
+                    break;
+            }
+        });
+
+        private static long Milliseconds(TimeSpan took) => (long)took.TotalMilliseconds;
+
+        /// <summary>A launch must never fail over its own log, so a line that cannot be written is dropped.</summary>
+        private static void Guarded(Action line)
+        {
+            try
+            {
+                line();
+            }
+            catch (Exception)
+            {
+                // There is nowhere left to report this: the log is what just failed.
+            }
+        }
+    }
+}

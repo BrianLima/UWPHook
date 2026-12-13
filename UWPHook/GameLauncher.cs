@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -30,39 +31,29 @@ namespace UWPHook
             try
             {
                 var settings = settingsService.Current;
+                var poll = PollInterval(settings);
+                LaunchLog.Header();
+                LaunchLog.Request(request, settings, poll);
+                LaunchLog.SteamEnvironment();
+
                 // The splash is closed before the game is activated, so it never sits above the game.
                 if (settings.StreamMode) await ShowStreamSplashAsync();
 
-                var watcher = new PackageProcessWatcher(new WindowsPackageLocations(WindowsOsVersion.Capabilities));
+                var watcher = new PackageProcessWatcher(new WindowsPackageLocations(WindowsOsVersion.Capabilities))
+                {
+                    OnFirstSighting = LaunchLog.FirstProcess,
+                    OnLastProcessGone = () => LaunchLog.PackageGone(LauncherGrace),
+                };
                 var session = new GameSession(new ComActivator(), watcher, TimeProvider.System)
                 {
                     OnWatcherError = e => Log.Warning(e, "Looking for processes of {FamilyName} failed", request.PackageFamilyName),
                 };
-                LogOutcome(request, await session.RunAsync(request, PollInterval(settings), LauncherGrace));
+                LaunchLog.Finished(request, await session.RunAsync(request, poll, LauncherGrace));
             }
             catch (Exception e)
             {
                 Log.Error(e, "Launching {Aumid} failed", request.Aumid);
                 MessageBox.Show(e.Message, "UWPHook", MessageBoxButton.OK, MessageBoxImage.Warning);
-            }
-        }
-
-        private static void LogOutcome(LaunchRequest request, SessionOutcome outcome)
-        {
-            switch (outcome)
-            {
-                case SessionOutcome.NeverStarted:
-                    // Error, so it is written at the default (Error) log level: a game that never ran is worth noticing.
-                    Log.Error("No process of {FamilyName} was seen after launching {Aumid}; the game may have failed to start",
-                        request.PackageFamilyName, request.Aumid);
-                    break;
-                case SessionOutcome.WatcherFailed:
-                    Log.Error("Gave up watching {Aumid} ({FamilyName}): looking for its processes failed {Count} times in a row",
-                        request.Aumid, request.PackageFamilyName, GameSession.MaxConsecutiveWatcherFailures);
-                    break;
-                default:
-                    Log.Information("Session for {Aumid} finished: {Outcome}", request.Aumid, outcome);
-                    break;
             }
         }
 
@@ -90,6 +81,8 @@ namespace UWPHook
 
             var splash = new FullScreenLauncher();
             splash.Show();
+            var shownAt = Stopwatch.GetTimestamp();
+            LaunchLog.SplashShown();
             try
             {
                 await Task.Delay(StreamSplashDuration);
@@ -97,6 +90,7 @@ namespace UWPHook
             finally
             {
                 splash.Close();
+                LaunchLog.SplashClosed(Stopwatch.GetElapsedTime(shownAt));
             }
         }
     }

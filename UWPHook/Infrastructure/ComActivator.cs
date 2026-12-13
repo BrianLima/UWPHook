@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using Serilog;
@@ -19,11 +20,12 @@ namespace UWPHook.Infrastructure
             {
                 var manager = CreateManager();
                 AllowSetForeground(manager);
+                var startedAt = Stopwatch.GetTimestamp();
                 manager.ActivateApplication(request.Aumid, request.ExtraArguments, ActivateOptions.None, out var processId);
-                Log.Verbose("Activated {Aumid}, process id {ProcessId}", request.Aumid, processId);
+                LaunchLog.Activated((int)processId, Stopwatch.GetElapsedTime(startedAt));
 
                 // Bring the launched app to the foreground: Steam in-home streaming needs it.
-                ForegroundWindow.TryBring((int)processId);
+                LaunchLog.Foreground(ForegroundWindow.TryBring((int)processId));
                 return (int)processId;
             }
             catch (Exception e)

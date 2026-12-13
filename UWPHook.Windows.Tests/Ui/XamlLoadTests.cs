@@ -158,6 +158,37 @@ public sealed class XamlLoadTests
         Assert.True(extent <= viewport, $"two accounts need scrolling ({extent} > {viewport})");
     }
 
+    // SettingsForm maps a level to the index of its item, so the items and AppLogLevel have to stay in step.
+    [Fact]
+    public void Settings_LogLevels_AreTheLevelsOfAppLogLevel_InTheSameOrder()
+    {
+        var items = UiThread.Run(() =>
+        {
+            var (window, _) = NewSettings();
+            LayOut(window);
+            var combo = Assert.IsType<ComboBox>(window.FindName("logLevel_comboBox"));
+            return combo.Items.Cast<ComboBoxItem>().Select(item => (string)item.Content).ToList();
+        });
+
+        Assert.Equal(["ERROR", "INFO", "DEBUG", "TRACE"], items);
+    }
+
+    [Fact]
+    public void Settings_Diagnostics_OffersTheLogFolderAndTheReport()
+    {
+        var buttons = UiThread.Run(() =>
+        {
+            var (window, _) = NewSettings();
+            LayOut(window, 700, 750);
+            return new[] { "logFolder_button", "diagnostics_button" }
+                .Select(name => Assert.IsType<Button>(window.FindName(name)))
+                .Select(button => ((string)button.Content, button.Command is not null))
+                .ToList();
+        });
+
+        Assert.Equal([("Open log folder", true), ("Copy diagnostics", true)], buttons);
+    }
+
     [Fact]
     public void Settings_ApiKey_IsMaskedUntilShown()
     {
