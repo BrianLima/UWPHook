@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using Serilog;
 using UWPHook.Core.Configuration;
+using UWPHook.Core.Diagnostics;
 using UWPHook.Core.Launch;
 
 namespace UWPHook.Infrastructure
@@ -36,16 +37,16 @@ namespace UWPHook.Infrastructure
                 settings.StreamMode, poll.TotalSeconds));
 
         /// <summary>
-        /// Every <c>Steam*</c> environment variable, with its value: what Steam told UWPHook about this launch, and
-        /// the only evidence of whether it marks a streamed one. They are enumerated, never looked up by name:
-        /// which ones exist is the finding. None of them is a secret.
+        /// Every <c>Steam*</c> environment variable: what Steam told UWPHook about this launch, and the only
+        /// evidence of whether it marks a streamed one. They are enumerated, never looked up by name, because
+        /// which ones exist is the finding. <see cref="SteamVariables"/> decides which values may be written.
         /// </summary>
         public static void SteamEnvironment() => Guarded(() =>
         {
-            var variables = Environment.GetEnvironmentVariables()
+            var variables = SteamVariables.Safe(Environment.GetEnvironmentVariables()
                 .Cast<DictionaryEntry>()
                 .Where(entry => entry.Key.ToString()?.StartsWith("Steam", StringComparison.OrdinalIgnoreCase) is true)
-                .ToDictionary(entry => entry.Key.ToString()!, entry => entry.Value?.ToString() ?? "");
+                .Select(entry => new KeyValuePair<string, string>(entry.Key.ToString()!, entry.Value?.ToString() ?? "")));
 
             Log.Information("Steam environment variables ({Count}): {@SteamVariables}", variables.Count, variables);
         });
