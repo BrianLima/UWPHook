@@ -22,6 +22,8 @@ A stabilization release: the app list loads again, existing shortcuts launch aga
 - Builds for ARM64 PCs (`win-arm64`) alongside x64.
 - Exported games are added to Steam collections. The Steam client no longer reads the tags UWPHook wrote into `shortcuts.vdf`, so the tags from Settings did nothing; the setting is now called "Add games to Steam collections", and each exported game is added to the collections with those names in Steam's own collections file (`userdata\{userid}\config\cloudstorage\cloud-storage-namespace-1.json`), creating a collection that doesn't exist. UWPHook only adds its own games: it never removes a game from a collection and never renames or deletes one. The file is backed up first (`{userid}_{timestamp}_collections.json` in the backups folder, newest 20 per account), and if it is missing or unreadable the export still succeeds and says so.
 - A global error handler. Unexpected errors are written to `application.log` and shown in a message box, and the app stays open instead of closing silently.
+- Settings → Diagnostics: "Open log folder" opens `%AppData%\Briano\UWPHook`, and "Copy diagnostics" puts a report on the clipboard — your UWPHook version, Windows version, process architecture, whether UWPHook is installed or portable, your settings and the end of `application.log`. Your SteamGridDB key is never included.
+- An `INFO` log level, between `ERROR` and `DEBUG`.
 
 ### Changed
 - UWPHook now runs on .NET 10 as a self-contained single-file app. No separate .NET runtime install is needed.
@@ -37,6 +39,7 @@ A stabilization release: the app list loads again, existing shortcuts launch aga
 - Settings was laid out again: labels and values are no longer cut off, every Steam account is listed on its own row, and the SteamGridDB API key is masked until you choose to show it.
 - Moddable Xbox games installed to an `XboxGames` folder are found, and their playtime tracked, from the folder they run from (Windows 10 1903 and later).
 - Games are started with Windows' activation manager running out of process, as Microsoft recommends for an app started only to launch another. UWPHook hands it the right to bring the game to the foreground.
+- Starting a game from Steam always writes to `application.log`, at `INFO` or more, whatever log level you picked: a launch opens no window, so its log is the only account of what happened. One launch records which UWPHook ran on which Windows and from where, what Steam asked for and with which settings, every `Steam*` environment variable, the stream splash going up and coming down, what Windows' activation manager answered and how long it took, whether the game came to the front, the first process of the game's package, and how the session ended. A launch writes a handful of lines, so the log does not grow noticeably.
 
 ### Removed
 - The per-game language option. Windows only applies a display-language change after you sign out, so it never worked when launching a game. If a previous version left your Windows display language changed, set it back in Settings > Time & language > Language & region.

@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using Serilog;
 using UWPHook.Core.Configuration;
 using UWPHook.Core.Launch;
@@ -95,16 +96,31 @@ namespace UWPHook.Infrastructure
 
         private static long Milliseconds(TimeSpan took) => (long)took.TotalMilliseconds;
 
-        /// <summary>A launch must never fail over its own log, so a line that cannot be written is dropped.</summary>
-        private static void Guarded(Action line)
+        /// <summary>
+        /// A launch must never fail over its own log, so a line that cannot be gathered or written is dropped. What
+        /// was dropped is said in its place, which is worth more to a reader than a gap.
+        /// </summary>
+        private static void Guarded(Action line, [CallerMemberName] string what = "")
         {
             try
             {
                 line();
             }
+            catch (Exception e)
+            {
+                Dropped(what, e);
+            }
+        }
+
+        private static void Dropped(string what, Exception e)
+        {
+            try
+            {
+                Log.Warning(e, "The launch log could not write {What}", what);
+            }
             catch (Exception)
             {
-                // There is nowhere left to report this: the log is what just failed.
+                // The log itself is what failed; there is nowhere left to report it.
             }
         }
     }
