@@ -22,12 +22,16 @@ namespace UWPHook
         /// </summary>
         public static readonly TimeSpan LauncherGrace = TimeSpan.FromSeconds(10);
 
-        /// <summary>Stream mode: how long the splash stays up so Steam's stream catches up before the game starts.</summary>
-        private static readonly TimeSpan StreamSplashDuration = TimeSpan.FromSeconds(10);
+        /// <summary>Stream mode: how long to keep looking for the game's own window before recording that none came.</summary>
+        private static readonly TimeSpan StreamSplashHoldCap = TimeSpan.FromSeconds(60);
+
+        /// <summary>Stream mode: how often to look for a window of the game's package while the splash is up.</summary>
+        private static readonly TimeSpan StreamWindowPoll = TimeSpan.FromMilliseconds(500);
 
         /// <summary>Runs the whole session. Never throws: errors are logged and shown in a message box.</summary>
         public static async Task RunAsync(LaunchRequest request, ISettingsService settingsService)
         {
+            SplashHold? splash = null;
             try
             {
                 var settings = settingsService.Current;
@@ -36,8 +40,12 @@ namespace UWPHook
                 LaunchLog.Request(request, settings, poll);
                 LaunchLog.SteamEnvironment();
 
-                // The splash is closed before the game is activated, so it never sits above the game.
-                if (settings.StreamMode) await ShowStreamSplashAsync();
+                // Stream mode keeps the splash for the whole session, not just until the game has a window.
+                // Steam ends the stream as soon as the process it launched owns no window, even when it has
+                // already re-targeted its capture to the game: the host's log shows "Removing window <splash>
+                // for process <UWPHook>" and "Lost Video Stream" within a second, with the game's own window
+                // being captured at the time. The splash is not Topmost, so the game covers it once it is up.
+                splash = settings.StreamMode ? ShowStreamSplash() : null;
 
                 var watcher = new PackageProcessWatcher(new WindowsPackageLocations(WindowsOsVersion.Capabilities))
                 {
@@ -48,12 +56,31 @@ namespace UWPHook
                 {
                     OnWatcherError = e => Log.Warning(e, "Looking for processes of {FamilyName} failed", request.PackageFamilyName),
                 };
-                LaunchLog.Finished(request, await session.RunAsync(request, poll, LauncherGrace));
+
+                using var sessionEnded = new CancellationTokenSource();
+                var running = session.RunAsync(request, poll, LauncherGrace);
+                var watchingForWindow = splash is null
+                    ? Task.CompletedTask
+                    : LogGameWindowAsync(request.PackageFamilyName, sessionEnded.Token);
+
+                try
+                {
+                    LaunchLog.Finished(request, await running);
+                }
+                finally
+                {
+                    await sessionEnded.CancelAsync();
+                    await watchingForWindow;
+                }
             }
             catch (Exception e)
             {
                 Log.Error(e, "Launching {Aumid} failed", request.Aumid);
                 MessageBox.Show(e.Message, "UWPHook", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+            finally
+            {
+                splash?.Close();
             }
         }
 
@@ -75,21 +102,49 @@ namespace UWPHook
         /// exists, so it does not hold the GPU and block NVIDIA Advanced Optimus from switching the
         /// display to the dGPU when the game starts (#165).
         /// </summary>
-        private static async Task ShowStreamSplashAsync()
+        private static SplashHold ShowStreamSplash()
         {
             RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
 
             var splash = new FullScreenLauncher();
             splash.Show();
-            var shownAt = Stopwatch.GetTimestamp();
             LaunchLog.SplashShown();
-            try
+            return new SplashHold(splash);
+        }
+
+        /// <summary>
+        /// Records whether the game ever showed a window of its own, and how long that took. It closes nothing:
+        /// a launch that streams keeps its splash either way, and this is the line that says whether Steam had
+        /// the game's window to re-target to.
+        /// </summary>
+        private static async Task LogGameWindowAsync(string packageFamilyName, CancellationToken sessionEnded)
+        {
+            var windows = new PackageWindowProbe(new PackageProcessWatcher(new WindowsPackageLocations(WindowsOsVersion.Capabilities)));
+            var waiter = new GameWindowWaiter(windows, TimeProvider.System)
             {
-                await Task.Delay(StreamSplashDuration);
-            }
-            finally
+                OnProbeError = e => Log.Warning(e, "Looking for a window of {FamilyName} failed", packageFamilyName),
+            };
+
+            var startedAt = Stopwatch.GetTimestamp();
+            var outcome = await waiter.WaitAsync(packageFamilyName, StreamWindowPoll, StreamSplashHoldCap, sessionEnded);
+            LaunchLog.GameWindowSeen(outcome, packageFamilyName, Stopwatch.GetElapsedTime(startedAt));
+        }
+
+        /// <summary>
+        /// The splash while it is up. It closes once, with the session, and the close can be asked for from a
+        /// thread that is not the window's, so it goes through the dispatcher.
+        /// </summary>
+        private sealed class SplashHold(Window window)
+        {
+            private readonly long shownAt = Stopwatch.GetTimestamp();
+
+            private int closed;
+
+            public void Close()
             {
-                splash.Close();
+                if (Interlocked.Exchange(ref closed, 1) != 0) return;
+
+                window.Dispatcher.InvokeAsync(window.Close);
                 LaunchLog.SplashClosed(Stopwatch.GetElapsedTime(shownAt));
             }
         }

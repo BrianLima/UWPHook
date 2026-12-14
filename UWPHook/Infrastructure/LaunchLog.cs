@@ -51,10 +51,37 @@ namespace UWPHook.Infrastructure
             Log.Information("Steam environment variables ({Count}): {@SteamVariables}", variables.Count, variables);
         });
 
-        public static void SplashShown() => Guarded(() => Log.Information("Stream mode: the splash is up"));
+        public static void SplashShown() => Guarded(() =>
+            Log.Information("Stream mode: the splash is up, and stays up for the whole session"));
 
+        /// <summary>
+        /// Whether the game ever showed a window of its own, and how long that took: what Steam re-targets its
+        /// capture to, and the first thing to check when a streamed launch shows the wrong picture.
+        /// </summary>
+        public static void GameWindowSeen(WindowWaitOutcome outcome, string packageFamilyName, TimeSpan waited) => Guarded(() =>
+        {
+            switch (outcome)
+            {
+                case WindowWaitOutcome.GameWindowAppeared:
+                    Log.Information("A window of {FamilyName} appeared {Milliseconds} ms after the splash went up",
+                        packageFamilyName, Milliseconds(waited));
+                    break;
+                case WindowWaitOutcome.TimedOut:
+                    // Warning, so the known-bad case is in a bug report's log: with no window of its own, the
+                    // game has nothing for Steam to capture and the stream shows UWPHook's splash instead.
+                    Log.Warning("No window of {FamilyName} appeared in {Milliseconds} ms; "
+                        + "Steam has only UWPHook's splash to capture", packageFamilyName, Milliseconds(waited));
+                    break;
+                default:
+                    Log.Information("The session ended before {FamilyName} showed a window of its own",
+                        packageFamilyName);
+                    break;
+            }
+        });
+
+        /// <summary>How long the splash was up. It goes with the session, so this is the session's own length.</summary>
         public static void SplashClosed(TimeSpan up) => Guarded(() =>
-            Log.Information("Stream mode: the splash was closed after {Milliseconds} ms", Milliseconds(up)));
+            Log.Information("Stream mode: the splash was closed with the session, after {Milliseconds} ms", Milliseconds(up)));
 
         /// <summary>What Windows' activation manager answered, and how long it took to answer.</summary>
         public static void Activated(int processId, TimeSpan took)
