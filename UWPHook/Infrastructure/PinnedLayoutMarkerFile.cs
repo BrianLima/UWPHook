@@ -17,6 +17,10 @@ namespace UWPHook.Infrastructure
             File.WriteAllBytes(path, []);
         }
 
-        public void Delete() => File.Delete(path);
+        /// <summary>Deleting what is not there is not an error, and a missing folder means there is nothing to delete.</summary>
+        public void Delete()
+        {
+            if (Exists()) File.Delete(path);
+        }
     }
 }
