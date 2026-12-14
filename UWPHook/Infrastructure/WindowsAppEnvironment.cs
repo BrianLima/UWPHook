@@ -14,10 +14,22 @@ namespace UWPHook.Infrastructure
     internal static class WindowsAppEnvironment
     {
         public static AppEnvironment Current { get; } = new(
-            Read(() => Assembly.GetExecutingAssembly().GetName().Version?.ToString()),
+            Read(Version),
             Read(() => Environment.OSVersion.Version.ToString()),
             Read(() => RuntimeInformation.ProcessArchitecture.ToString()),
             Install());
+
+        /// <summary>
+        /// The version as a release names it, so a prerelease build can be told from its final release in a bug
+        /// report. <see cref="DisplayVersion"/> says which of .NET's two versions that is.
+        /// </summary>
+        private static string? Version()
+        {
+            var assembly = Assembly.GetExecutingAssembly();
+            return DisplayVersion.Of(
+                assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion,
+                assembly.GetName().Version?.ToString());
+        }
 
         private static string Read(Func<string?> value, [CallerArgumentExpression(nameof(value))] string what = "")
         {

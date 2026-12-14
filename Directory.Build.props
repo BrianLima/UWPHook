@@ -1,7 +1,7 @@
 <Project>
   <!-- Shared metadata for every project. The version lives only here. -->
   <PropertyGroup>
-    <Version>2.15.0</Version>
+    <Version>2.15.0-rc.2</Version>
     <Company>Briano</Company>
     <Product>UWPHook</Product>
     <Description>Add your UWP games and apps to Steam!</Description>
