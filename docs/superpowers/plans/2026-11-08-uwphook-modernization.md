@@ -328,6 +328,59 @@ Audit result: no API UWPHook uses is deprecated on Windows 11. `IApplicationActi
 - **Left for 2.15:** run `release.yml` by hand and try the installer; mark the PR ready and merge; push tag `v2.15.0`; close the triaged issues and PRs.
 - **Small follow-ups (not blocking):** a WARNING log level in Settings; the Settings window's fixed height; the main window doesn't know a "Remove" is running; `actions/checkout` and `upload-artifact` v4 → v5.
 
+## 2.15.RC field report (2026-12-13)
+
+Brian published a release candidate. Two users on r/UWPHook reported that streaming mode is broken: a frozen
+screen and the red bad-connection icon on the client, for every app launched through UWPHook (Minecraft, its
+launcher, Blue Prince, the Xbox app, notepad). One was on a Steam Deck client, one on Modern Warfare III via
+the Xbox app.
+
+### Root cause (confirmed 2026-12-13 from the host's own logs)
+
+Steam binds its Remote Play capture target to the first window the launched process shows, which is UWPHook's
+stream-mode splash (`FullScreenLauncher`, window title "UWPHook"). `GameLauncher.ShowStreamSplashAsync` closed
+that splash on a fixed 10-second timer, and because the 2.15 launcher is headless the process then owned no
+window at all. `streaming_log.txt` on Brian's PC:
+
+```
+21:53:28  Changing record window: 0000000000633AC4
+21:53:28  Window title set to UWPHook
+21:53:37  CDesktopCaptureDWM: GetWindowSurface() failed for window 0000000000633AC4
+21:53:37  Removing window 6503108 for process 46316
+21:53:37  >>> Stopped desktop stream
+21:53:38  >>> Switching video stream from Desktop_MovieStream to NONE
+21:53:38  Lost Video Stream
+```
+
+`0x633AC4` == 6503108, the same window. The session's stats confirm the pipeline produced nothing
+(`AvgCaptureMS 0`, `AvgEncodeMS 0`, client 2.6 kbps against a claimed server 688) while the network was
+healthy (`AvgPingMS 4.53`, 100 Mbps link) — so the bad-connection icon is a symptom, not the cause.
+
+It is intermittent because Steam re-targets when the game's own window appears: other sessions in the same log
+show `Window title set to Project76` and survive. Slow-starting games fail most. The ordering made it certain:
+the splash opened and closed entirely before `GameSession.RunAsync` was called, so the game was activated after
+the only window was gone.
+
+This is a regression introduced by Task 11 (headless launcher). 2.14 always kept a hidden `GamesWindow`, and
+the 2.14 source carries Brian's own comment that not hiding UWPHook's window "is doing the trick" for in-home
+streaming — the same mechanism, rediscovered.
+
+### Work arising
+
+- **Launch instrumentation** (PR #186, branch `wip/launch-diagnostics`): a launch from Steam now logs at
+  Information whatever the configured level, because the default is Error and real users' logs contained only
+  `Init log with ERROR level`. Records the version/OS/install kind, the request and settings, every `Steam*`
+  environment variable (values that name an account, session or credential are written as `(hidden)`), the
+  splash lifetime, the activation result and timing, the foreground result, the first package process, and the
+  session outcome. Settings gained a Diagnostics group (open log folder, copy diagnostics) and an `INFO` level.
+- **The fix** (branch `wip/stream-capture-target`, PR off `wip/launch-diagnostics`): in stream mode the splash
+  is held across activation and closed when a visible, non-cloaked window owned by a process of the package
+  appears, or at a 60-second cap.
+- **Separate, still open:** `CoAllowSetForegroundWindow` fails with `0x80070005` (access denied), so the game
+  starts behind and Steam is slower to re-target to its window. Not addressed by the fix above.
+- Issue #177 ("Only works to launch games, then stream drops immediately (25H2)", opened 2025-11-20) reports
+  the same symptom against **2.14**, so it may be a second, older cause. Do not assume the fix above closes it.
+
 ## Phase 3 — Features (plan separately, in this order)
 1. ~~**Remove UWPHook shortcuts** (replaces "Clear all", D6) + **Steam user picker** (#76).~~ Done in 2.15 (Tasks 9b and 10c-2).
 2. **Sync mode + CLI**: `UWPHook.exe sync [--remove-missing] [--user <id>]`, also a Windows Scheduled Task option (#64).
