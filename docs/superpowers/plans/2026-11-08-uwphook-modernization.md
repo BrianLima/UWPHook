@@ -328,6 +328,90 @@ Audit result: no API UWPHook uses is deprecated on Windows 11. `IApplicationActi
 - **Left for 2.15:** run `release.yml` by hand and try the installer; mark the PR ready and merge; push tag `v2.15.0`; close the triaged issues and PRs.
 - **Small follow-ups (not blocking):** a WARNING log level in Settings; the Settings window's fixed height; the main window doesn't know a "Remove" is running; `actions/checkout` and `upload-artifact` v4 → v5.
 
+## 2.15.RC field report (2026-12-13)
+
+Brian published a release candidate. Two users on r/UWPHook reported that streaming mode is broken: a frozen
+screen and the red bad-connection icon on the client, for every app launched through UWPHook (Minecraft, its
+launcher, Blue Prince, the Xbox app, notepad). One was on a Steam Deck client, one on Modern Warfare III via
+the Xbox app.
+
+### Root cause (confirmed 2026-12-13 from the host's own logs)
+
+Steam binds its Remote Play capture target to the first window the launched process shows, which is UWPHook's
+stream-mode splash (`FullScreenLauncher`, window title "UWPHook"). `GameLauncher.ShowStreamSplashAsync` closed
+that splash on a fixed 10-second timer, and because the 2.15 launcher is headless the process then owned no
+window at all. `streaming_log.txt` on Brian's PC:
+
+```
+21:53:28  Changing record window: 0000000000633AC4
+21:53:28  Window title set to UWPHook
+21:53:37  CDesktopCaptureDWM: GetWindowSurface() failed for window 0000000000633AC4
+21:53:37  Removing window 6503108 for process 46316
+21:53:37  >>> Stopped desktop stream
+21:53:38  >>> Switching video stream from Desktop_MovieStream to NONE
+21:53:38  Lost Video Stream
+```
+
+`0x633AC4` == 6503108, the same window. The session's stats confirm the pipeline produced nothing
+(`AvgCaptureMS 0`, `AvgEncodeMS 0`, client 2.6 kbps against a claimed server 688) while the network was
+healthy (`AvgPingMS 4.53`, 100 Mbps link) — so the bad-connection icon is a symptom, not the cause.
+
+It is intermittent because Steam re-targets when the game's own window appears: other sessions in the same log
+show `Window title set to Project76` and survive. Slow-starting games fail most. The ordering made it certain:
+the splash opened and closed entirely before `GameSession.RunAsync` was called, so the game was activated after
+the only window was gone.
+
+This is a regression introduced by Task 11 (headless launcher). 2.14 always kept a hidden `GamesWindow`, and
+the 2.14 source carries Brian's own comment that not hiding UWPHook's window "is doing the trick" for in-home
+streaming — the same mechanism, rediscovered.
+
+### Work arising
+
+- **Launch instrumentation** (PR #186, branch `wip/launch-diagnostics`): a launch from Steam now logs at
+  Information whatever the configured level, because the default is Error and real users' logs contained only
+  `Init log with ERROR level`. Records the version/OS/install kind, the request and settings, every `Steam*`
+  environment variable (values that name an account, session or credential are written as `(hidden)`), the
+  splash lifetime, the activation result and timing, the foreground result, the first package process, and the
+  session outcome. Settings gained a Diagnostics group (open log folder, copy diagnostics) and an `INFO` level.
+- **The fix** (branch `wip/stream-capture-target`, PR #187 off `wip/launch-diagnostics`): in stream mode the
+  splash is held for the **whole session** and closes with it. Handing over to the game's own window was tried
+  first and is not enough: Steam ends the stream as soon as the process it launched owns no window, even when it
+  has already re-targeted its capture to the game. The host's log showed the re-target to `Project76` and then,
+  one second later, `Removing window 788128 for process 31716` followed by `Lost Video Stream`. The wait for the
+  game's own window was kept as instrumentation, since it records whether Steam had anything to re-target to.
+  **Verified working on Brian's hardware (2026-12-13), from a ROG Ally and a phone.**
+- **Separate, still open:** `CoAllowSetForegroundWindow` fails with `0x80070005` (access denied), so the game
+  starts behind and Steam is slower to re-target to its window. Not addressed by the fix above.
+- Issue #177 ("Only works to launch games, then stream drops immediately (25H2)", opened 2025-11-20) reports
+  the same symptom against **2.14**, so it may be a second, older cause. Do not assume the fix above closes it.
+
+### The streamed controller: a dead end, and why (2026-12-14)
+
+With streaming fixed, the next report was that a client's controller arrives as keyboard and mouse. It affects
+streamed launches only: at the PC the game reads the pad itself and Steam Input never comes between them.
+
+`controller.txt` on the host showed Steam Input activating the shortcut's own config for a few seconds and then
+falling back to app **413080**, Steam's Desktop configuration, once the game's window took focus — because the
+game's processes come from Windows' activation manager, not as children of UWPHook, so Steam never ties them to
+the shortcut. The Desktop configuration is a keyboard-and-mouse layout. Changing the shortcut's layout or
+disabling Steam Input for the shortcut both failed, because the shortcut's config is not the one in force.
+
+`steam://forceinputappid/<appid>` pins Steam Input to one app's layout (Proton-GE uses it for the same class of
+problem). It was implemented on branch `wip/steam-input-appid` (PR #188), gated on streaming detected from the
+environment, with a marker file so a killed run's pin is undone on the next start. **It worked exactly as
+designed** — the host's log showed the 413080 fallback gone, the shortcut's app id held for the whole session
+and `Controller 0 uses xinput : true` — **and the game then received no input at all.**
+
+That is the finding: UWP and GDK games read controllers through `Windows.Gaming.Input` and run inside an
+AppContainer, which blocks the process injection Steam Input's gamepad emulation depends on. So Steam's
+emulated pad is invisible to every game UWPHook launches. The keyboard-and-mouse layout was Steam coping with a
+game it cannot hook; making the layout "correct" removed the only path that reached the game. This is the same
+thing issue #17 (2020) describes, and users still hit it — one with this exact setup (ROG Ally, Forza Horizon 6,
+UWPHook) asked Microsoft about it in 2026.
+
+**PR #188 was closed unmerged; the branch is kept.** Its pin is correct and provably effective, and useless here.
+Do not reimplement it. The only approach that can work is a driver-level virtual pad (see Phase 3 item 10).
+
 ## Phase 3 — Features (plan separately, in this order)
 1. ~~**Remove UWPHook shortcuts** (replaces "Clear all", D6) + **Steam user picker** (#76).~~ Done in 2.15 (Tasks 9b and 10c-2).
 2. **Sync mode + CLI**: `UWPHook.exe sync [--remove-missing] [--user <id>]`, also a Windows Scheduled Task option (#64).
@@ -338,6 +422,17 @@ Audit result: no API UWPHook uses is deprecated on Windows 11. `IApplicationActi
 7. **Resolution switch** reimplemented via `ChangeDisplaySettingsEx` and restored on game exit (#124).
 8. In-app updates via Velopack `UpdateManager` + GitHub source; install-date sort (#61); Xbox app pre-launch option (#161).
 9. **Stopping from Steam also closes the game** (Brian, 2026-11-10; 3.0). Verify first how Steam stops a non-Steam shortcut (forced kill vs. close message). Approach to try: put the package's processes in a Windows Job Object owned by UWPHook with kill-on-close, so they end when UWPHook is killed. Opt-in and best effort (may fail with anti-cheat or protected processes).
+
+10. **A controller that streamed games can actually see** (2026-12-14). Steam Input's emulated pad never reaches
+   a UWP/GDK game: those read `Windows.Gaming.Input` and run in an AppContainer that blocks the injection Steam's
+   emulation needs, so a streamed client's controller arrives as keyboard and mouse (or, with the layout forced,
+   as nothing). The only approach that can work is a **driver-level virtual gamepad**, which Windows exposes as a
+   real device: a ViGEmBus pad driven from Steam Input's own state through the Steamworks Input API, which is what
+   GlosSI does. Needs: the ViGEmBus driver as a dependency or guided install, the Steamworks SDK, and a decision
+   about what UWPHook does when the driver is missing. Only pin the pad while streaming (`SteamStreaming` in the
+   environment), since a local launch needs none of it. See the field report above for the evidence and for what
+   not to try again. Until this exists, the README should say plainly that controllers do not work in streamed
+   Microsoft Store games and why.
 
 ## Phase 4 — Release engineering
 - Code signing: deferred (decision 4). SignPath Foundation is the candidate (#137). Also a winget manifest that points at the Velopack `Setup.exe`.

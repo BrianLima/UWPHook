@@ -40,7 +40,7 @@ public sealed class SettingsForm : ObservableObject
 
     public bool StreamMode { get => streamMode; set => SetProperty(ref streamMode, value); }
 
-    /// <summary>The items are ERROR, DEBUG, TRACE, in the order of <see cref="AppLogLevel"/>.</summary>
+    /// <summary>The items are ERROR, INFO, DEBUG, TRACE, in the order of <see cref="AppLogLevel"/>.</summary>
     public int LogLevelIndex { get => logLevelIndex; set => SetProperty(ref logLevelIndex, value); }
 
     public string SteamGridDbApiKey { get => steamGridDbApiKey; set => SetProperty(ref steamGridDbApiKey, value ?? ""); }

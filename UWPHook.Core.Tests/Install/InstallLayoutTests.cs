@@ -29,4 +29,26 @@ public class InstallLayoutTests
         Assert.Equal(@"""C:\Users\Brian Lima\AppData\Local\UWPHook\current\UWPHook.exe""", spec.Exe);
         Assert.Equal(@"""C:\Users\Brian Lima\AppData\Local\UWPHook\current""", spec.StartDir);
     }
+
+    [Theory]
+    [InlineData(@"C:\Users\Brian\AppData\Local\UWPHook\current\UWPHook.exe")]
+    [InlineData(@"C:\Users\Brian\AppData\Local\UWPHook\Current\UWPHook.exe")]
+    [InlineData(@"C:\Users\Brian\AppData\Local\UWPHook\current/UWPHook.exe")]
+    public void KindOf_TheExeInsideCurrent_IsAVelopackInstall(string processPath) =>
+        Assert.Equal(InstallKind.Velopack, InstallLayout.KindOf(processPath));
+
+    [Theory]
+    [InlineData(@"C:\Tools\UWPHook\UWPHook.exe")]
+    [InlineData(@"D:\UWPHook.exe")]
+    // "current" has to be the folder itself, not part of another folder's name.
+    [InlineData(@"C:\Users\Brian\Downloads\current-build\UWPHook.exe")]
+    public void KindOf_AnExeAnywhereElse_IsALooseFolder(string processPath) =>
+        Assert.Equal(InstallKind.LooseFolder, InstallLayout.KindOf(processPath));
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("UWPHook.exe")]
+    public void KindOf_WithoutAPathToJudge_IsUnknown(string? processPath) =>
+        Assert.Equal(InstallKind.Unknown, InstallLayout.KindOf(processPath));
 }

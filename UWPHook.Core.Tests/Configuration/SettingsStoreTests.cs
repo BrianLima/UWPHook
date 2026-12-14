@@ -436,4 +436,24 @@ public sealed class SettingsStoreTests : IDisposable
 
         public string Unprotect(string protectedText) => throw new FormatException("protected for someone else");
     }
+
+    // The level is stored by name, so adding INFO to AppLogLevel did not change what an existing settings.json means.
+    [Theory]
+    [InlineData("error", AppLogLevel.Error)]
+    [InlineData("debug", AppLogLevel.Debug)]
+    [InlineData("trace", AppLogLevel.Trace)]
+    public void Load_ALogLevelSavedByAnEarlierVersion_StillMeansWhatItMeant(string stored, AppLogLevel level)
+    {
+        File.WriteAllText(SettingsPath, $$"""{ "logLevel": "{{stored}}" }""");
+
+        Assert.Equal(level, Store().Load().LogLevel);
+    }
+
+    [Fact]
+    public void Save_WritesTheLogLevelByName_NeverAsAnIndex()
+    {
+        Store().Save(AppSettings.Defaults with { LogLevel = AppLogLevel.Information });
+
+        Assert.Equal("\"information\"", SavedJson()["logLevel"]!.ToJsonString());
+    }
 }

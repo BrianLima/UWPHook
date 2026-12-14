@@ -1,6 +1,7 @@
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Threading;
+using UWPHook.Core.Configuration;
 using UWPHook.Core.Launch;
 using UWPHook.Infrastructure;
 
@@ -30,7 +31,7 @@ namespace UWPHook
             {
                 base.OnStartup(e);
                 var services = new AppServices(); // the composition root, built once
-                AppLog.Configure(() => services.Settings.Current.LogLevel);
+                AppLog.Configure(() => EffectiveLogLevel.Of(services.Settings.Current.LogLevel, isLaunch));
 
                 if (LaunchRequest.TryParse(args, out var request))
                     RunGameSession(request!, services.Settings);
@@ -52,7 +53,7 @@ namespace UWPHook
         /// Started by Steam: no main window (it would hold the GPU and get in the way of streaming
         /// and NVIDIA Advanced Optimus). UWPHook exits when the game's session ends.
         /// </summary>
-        private async void RunGameSession(LaunchRequest request, Core.Configuration.ISettingsService settings)
+        private async void RunGameSession(LaunchRequest request, ISettingsService settings)
         {
             try
             {

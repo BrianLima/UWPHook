@@ -32,17 +32,60 @@ namespace UWPHook.Infrastructure
 
         private readonly Dictionary<string, IReadOnlyList<PackageLocations>> installLocations = new(StringComparer.OrdinalIgnoreCase);
 
+        private bool seenAlive;
+        private bool everSeenAlive;
+
+        /// <summary>
+        /// Told about the first process of the package this watcher ever sees, with its id and its name. Only the
+        /// watcher knows which process answered "alive"; the session loop only asks whether one did.
+        /// </summary>
+        public Action<int, string>? OnFirstSighting { get; init; }
+
+        /// <summary>
+        /// Told each time the package goes from having a process to having none, which is where the grace period
+        /// starts. A launcher handing over to the game does this too, so it can happen more than once.
+        /// </summary>
+        public Action? OnLastProcessGone { get; init; }
+
         public bool AnyAlive(string packageFamilyName)
         {
             var locations = InstallLocationsOf(packageFamilyName);
             var processes = Process.GetProcesses();
             try
             {
-                return processes.Any(process => BelongsTo(process.Id, packageFamilyName, locations));
+                var alive = processes.FirstOrDefault(process => BelongsTo(process.Id, packageFamilyName, locations));
+                Report(alive);
+                return alive is not null;
             }
             finally
             {
                 foreach (var process in processes) process.Dispose();
+            }
+        }
+
+        /// <summary>Tells the launch trail what this look found, once per change worth a line.</summary>
+        private void Report(Process? alive)
+        {
+            if (alive is not null)
+            {
+                if (!everSeenAlive) OnFirstSighting?.Invoke(alive.Id, NameOf(alive));
+                everSeenAlive = seenAlive = true;
+                return;
+            }
+
+            if (seenAlive) OnLastProcessGone?.Invoke();
+            seenAlive = false;
+        }
+
+        private static string NameOf(Process process)
+        {
+            try
+            {
+                return process.ProcessName;
+            }
+            catch (InvalidOperationException)
+            {
+                return "(exited)"; // it ended between the look and the question
             }
         }
 
