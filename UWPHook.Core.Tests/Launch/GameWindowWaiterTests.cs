@@ -26,7 +26,7 @@ public class GameWindowWaiterTests
     {
         _windows.WindowFrom(Family, 0);
 
-        var outcome = await Drive(NewWaiter().WaitAsync(Family, Poll, Cap));
+        var outcome = await Drive(NewWaiter().WaitAsync(Family, Poll, Cap, Ct));
 
         Assert.Equal(WindowWaitOutcome.GameWindowAppeared, outcome);
         Assert.Equal(TimeSpan.Zero, _windows.Elapsed);
@@ -38,7 +38,7 @@ public class GameWindowWaiterTests
     {
         _windows.WindowFrom(Family, 10);
 
-        var outcome = await Drive(NewWaiter().WaitAsync(Family, Poll, Cap));
+        var outcome = await Drive(NewWaiter().WaitAsync(Family, Poll, Cap, Ct));
 
         Assert.Equal(WindowWaitOutcome.GameWindowAppeared, outcome);
         Assert.Equal(TimeSpan.FromSeconds(10), _windows.Elapsed);
@@ -47,7 +47,7 @@ public class GameWindowWaiterTests
     [Fact]
     public async Task Wait_NoWindowEver_TimesOutAtTheCapAndNotBefore()
     {
-        var outcome = await Drive(NewWaiter().WaitAsync(Family, Poll, Cap));
+        var outcome = await Drive(NewWaiter().WaitAsync(Family, Poll, Cap, Ct));
 
         Assert.Equal(WindowWaitOutcome.TimedOut, outcome);
         Assert.Equal(Cap, _windows.Elapsed);
@@ -58,7 +58,7 @@ public class GameWindowWaiterTests
     {
         _windows.WindowFrom(Family, 70);
 
-        var outcome = await Drive(NewWaiter().WaitAsync(Family, Poll, Cap));
+        var outcome = await Drive(NewWaiter().WaitAsync(Family, Poll, Cap, Ct));
 
         Assert.Equal(WindowWaitOutcome.TimedOut, outcome);
         Assert.Equal(Cap, _windows.Elapsed);
@@ -69,7 +69,7 @@ public class GameWindowWaiterTests
     {
         _windows.WindowFrom("Microsoft.SunriseBaseGame_8wekyb3d8bbwe", 0);
 
-        var outcome = await Drive(NewWaiter().WaitAsync(Family, Poll, Cap));
+        var outcome = await Drive(NewWaiter().WaitAsync(Family, Poll, Cap, Ct));
 
         Assert.Equal(WindowWaitOutcome.TimedOut, outcome);
     }
@@ -77,7 +77,7 @@ public class GameWindowWaiterTests
     [Fact]
     public async Task Wait_LooksOncePerPollIntervalUntilTheCap()
     {
-        await Drive(NewWaiter().WaitAsync(Family, Poll, Cap));
+        await Drive(NewWaiter().WaitAsync(Family, Poll, Cap, Ct));
 
         Assert.Equal(Enumerable.Range(0, (int)(Cap / Poll) + 1).Select(step => Poll * step), _windows.Looks);
     }
@@ -90,7 +90,7 @@ public class GameWindowWaiterTests
         _windows.Failing(from: 0, until: 600);
         var errors = new List<Exception>();
 
-        var outcome = await Drive(NewWaiter(errors.Add).WaitAsync(Family, Poll, Cap));
+        var outcome = await Drive(NewWaiter(errors.Add).WaitAsync(Family, Poll, Cap, Ct));
 
         Assert.Equal(WindowWaitOutcome.TimedOut, outcome);
         Assert.Equal(Cap, _windows.Elapsed);
@@ -104,7 +104,7 @@ public class GameWindowWaiterTests
         _windows.Failing(from: 0, until: 20);
         var errors = new List<Exception>();
 
-        var outcome = await Drive(NewWaiter(errors.Add).WaitAsync(Family, Poll, Cap));
+        var outcome = await Drive(NewWaiter(errors.Add).WaitAsync(Family, Poll, Cap, Ct));
 
         Assert.Equal(WindowWaitOutcome.GameWindowAppeared, outcome);
         Assert.Equal(TimeSpan.FromSeconds(20), _windows.Elapsed);
