@@ -32,6 +32,13 @@ public sealed record AppSettings
     /// <summary>Show a splash before the game starts, so Steam's stream catches up.</summary>
     public bool StreamMode { get; init; }
 
+    /// <summary>
+    /// Keep Steam Input on the game's own controller layout while it runs, instead of letting Steam fall back to
+    /// the Desktop layout once the game takes focus. On by default: without it a controller sends keyboard and
+    /// mouse input to the game.
+    /// </summary>
+    public bool UseGameControllerLayout { get; init; } = true;
+
     /// <summary>Plain text in memory only: <see cref="SettingsStore"/> writes it protected.</summary>
     [JsonIgnore]
     public string SteamGridDbApiKey { get; init; } = "";
@@ -64,7 +71,8 @@ public sealed record AppSettings
     private bool PrintMembers(StringBuilder builder)
     {
         builder.Append($"Seconds = {Seconds}, ")
-            .Append($"StreamMode = {StreamMode}, SteamGridDbApiKey = {(HasSteamGridDbApiKey ? "(set)" : "(empty)")}, ")
+            .Append($"StreamMode = {StreamMode}, UseGameControllerLayout = {UseGameControllerLayout}, ")
+            .Append($"SteamGridDbApiKey = {(HasSteamGridDbApiKey ? "(set)" : "(empty)")}, ")
             .Append($"ArtworkStyle = {ArtworkStyle}, ArtworkType = {ArtworkType}, ArtworkNsfw = {ArtworkNsfw}, ArtworkHumor = {ArtworkHumor}, ")
             .Append($"OfferedSteamGridDb = {OfferedSteamGridDb}, Tags = {Tags}, LogLevel = {LogLevel}, ")
             .Append($"ExportSteamAccounts = {ExportSteamAccounts}");

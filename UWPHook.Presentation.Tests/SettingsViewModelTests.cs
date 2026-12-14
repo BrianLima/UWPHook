@@ -64,8 +64,8 @@ public sealed class SettingsViewModelTests
         var form = ViewModel().Form;
 
         Assert.Equal(
-            (2, true, (int)AppLogLevel.Debug, "key", 3, 2, 1, 2, "XBOX"),
-            (form.SecondsIndex, form.StreamMode, form.LogLevelIndex, form.SteamGridDbApiKey, form.StyleIndex, form.TypeIndex, form.NsfwIndex, form.HumorIndex, form.Tags));
+            (2, true, true, (int)AppLogLevel.Debug, "key", 3, 2, 1, 2, "XBOX"),
+            (form.SecondsIndex, form.StreamMode, form.UseGameControllerLayout, form.LogLevelIndex, form.SteamGridDbApiKey, form.StyleIndex, form.TypeIndex, form.NsfwIndex, form.HumorIndex, form.Tags));
     }
 
     // "0 seconds" is gone: AppSettings clamps to 1..9.
@@ -80,6 +80,7 @@ public sealed class SettingsViewModelTests
         var form = viewModel.Form;
         form.SecondsIndex = 0;
         form.StreamMode = false;
+        form.UseGameControllerLayout = false;
         form.LogLevelIndex = (int)AppLogLevel.Trace;
         form.SteamGridDbApiKey = "new-key\r\n";
         form.StyleIndex = 5;
@@ -95,6 +96,7 @@ public sealed class SettingsViewModelTests
             {
                 Seconds = 1,
                 StreamMode = false,
+                UseGameControllerLayout = false,
                 LogLevel = AppLogLevel.Trace,
                 SteamGridDbApiKey = "new-key",
                 ArtworkStyle = "no_logo",

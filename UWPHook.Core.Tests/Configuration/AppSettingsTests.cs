@@ -24,6 +24,11 @@ public class AppSettingsTests
         Assert.Equal(AppLogLevel.Error, defaults.LogLevel);
     }
 
+    // New in 2.15, so not one of 2.14's defaults: a controller is useless without it.
+    [Fact]
+    public void Defaults_KeepSteamInputOnTheGamesOwnControllerLayout() =>
+        Assert.True(AppSettings.Defaults.UseGameControllerLayout);
+
     [Fact]
     public void NewSettings_EqualTheDefaults() =>
         Assert.Equal(AppSettings.Defaults, new AppSettings());

@@ -15,6 +15,7 @@ public sealed class SettingsForm : ObservableObject
 
     private int secondsIndex;
     private bool streamMode;
+    private bool useGameControllerLayout;
     private int logLevelIndex;
     private string steamGridDbApiKey = "";
     private int styleIndex;
@@ -39,6 +40,8 @@ public sealed class SettingsForm : ObservableObject
     public int SecondsIndex { get => secondsIndex; set => SetProperty(ref secondsIndex, value); }
 
     public bool StreamMode { get => streamMode; set => SetProperty(ref streamMode, value); }
+
+    public bool UseGameControllerLayout { get => useGameControllerLayout; set => SetProperty(ref useGameControllerLayout, value); }
 
     /// <summary>The items are ERROR, INFO, DEBUG, TRACE, in the order of <see cref="AppLogLevel"/>.</summary>
     public int LogLevelIndex { get => logLevelIndex; set => SetProperty(ref logLevelIndex, value); }
