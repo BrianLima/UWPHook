@@ -22,10 +22,7 @@ namespace UWPHook
         /// </summary>
         public static readonly TimeSpan LauncherGrace = TimeSpan.FromSeconds(10);
 
-        /// <summary>
-        /// Stream mode: how long the splash may stay up waiting for the game's own window. Past it the splash
-        /// closes anyway, so a game that never shows a window does not hold it up for the whole session.
-        /// </summary>
+        /// <summary>Stream mode: how long to keep looking for the game's own window before recording that none came.</summary>
         private static readonly TimeSpan StreamSplashHoldCap = TimeSpan.FromSeconds(60);
 
         /// <summary>Stream mode: how often to look for a window of the game's package while the splash is up.</summary>
@@ -34,6 +31,7 @@ namespace UWPHook
         /// <summary>Runs the whole session. Never throws: errors are logged and shown in a message box.</summary>
         public static async Task RunAsync(LaunchRequest request, ISettingsService settingsService)
         {
+            SplashHold? splash = null;
             try
             {
                 var settings = settingsService.Current;
@@ -42,11 +40,12 @@ namespace UWPHook
                 LaunchLog.Request(request, settings, poll);
                 LaunchLog.SteamEnvironment();
 
-                // The splash is held across the activation and until the game owns a window: Steam binds its
-                // capture to the first window this process shows, so a splash closed before the game has one of
-                // its own leaves Steam with no surface to capture and the stream dies. It is not Topmost, so the
-                // game is in front of it from the moment it takes the foreground.
-                var splash = settings.StreamMode ? ShowStreamSplash() : null;
+                // Stream mode keeps the splash for the whole session, not just until the game has a window.
+                // Steam ends the stream as soon as the process it launched owns no window, even when it has
+                // already re-targeted its capture to the game: the host's log shows "Removing window <splash>
+                // for process <UWPHook>" and "Lost Video Stream" within a second, with the game's own window
+                // being captured at the time. The splash is not Topmost, so the game covers it once it is up.
+                splash = settings.StreamMode ? ShowStreamSplash() : null;
 
                 var watcher = new PackageProcessWatcher(new WindowsPackageLocations(WindowsOsVersion.Capabilities))
                 {
@@ -58,24 +57,30 @@ namespace UWPHook
                     OnWatcherError = e => Log.Warning(e, "Looking for processes of {FamilyName} failed", request.PackageFamilyName),
                 };
 
+                using var sessionEnded = new CancellationTokenSource();
                 var running = session.RunAsync(request, poll, LauncherGrace);
+                var watchingForWindow = splash is null
+                    ? Task.CompletedTask
+                    : LogGameWindowAsync(request.PackageFamilyName, sessionEnded.Token);
 
-                if (splash is not null)
+                try
                 {
-                    // A session that ends before any window appears (the game failed to start, or exited at once)
-                    // takes the splash with it, instead of leaving it up for the rest of the cap.
-                    using var sessionEnded = new CancellationTokenSource();
-                    var holding = HoldSplashAsync(splash, request.PackageFamilyName, sessionEnded.Token);
-                    if (await Task.WhenAny(holding, running) == running) await sessionEnded.CancelAsync();
-                    await holding;
+                    LaunchLog.Finished(request, await running);
                 }
-
-                LaunchLog.Finished(request, await running);
+                finally
+                {
+                    await sessionEnded.CancelAsync();
+                    await watchingForWindow;
+                }
             }
             catch (Exception e)
             {
                 Log.Error(e, "Launching {Aumid} failed", request.Aumid);
                 MessageBox.Show(e.Message, "UWPHook", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+            finally
+            {
+                splash?.Close();
             }
         }
 
@@ -107,8 +112,12 @@ namespace UWPHook
             return new SplashHold(splash);
         }
 
-        /// <summary>Keeps the splash up until the game owns a window, the cap elapses, or the session ends.</summary>
-        private static async Task HoldSplashAsync(SplashHold splash, string packageFamilyName, CancellationToken sessionEnded)
+        /// <summary>
+        /// Records whether the game ever showed a window of its own, and how long that took. It closes nothing:
+        /// a launch that streams keeps its splash either way, and this is the line that says whether Steam had
+        /// the game's window to re-target to.
+        /// </summary>
+        private static async Task LogGameWindowAsync(string packageFamilyName, CancellationToken sessionEnded)
         {
             var windows = new PackageWindowProbe(new PackageProcessWatcher(new WindowsPackageLocations(WindowsOsVersion.Capabilities)));
             var waiter = new GameWindowWaiter(windows, TimeProvider.System)
@@ -116,14 +125,14 @@ namespace UWPHook
                 OnProbeError = e => Log.Warning(e, "Looking for a window of {FamilyName} failed", packageFamilyName),
             };
 
-            splash.Close(
-                await waiter.WaitAsync(packageFamilyName, StreamWindowPoll, StreamSplashHoldCap, sessionEnded),
-                packageFamilyName);
+            var startedAt = Stopwatch.GetTimestamp();
+            var outcome = await waiter.WaitAsync(packageFamilyName, StreamWindowPoll, StreamSplashHoldCap, sessionEnded);
+            LaunchLog.GameWindowSeen(outcome, packageFamilyName, Stopwatch.GetElapsedTime(startedAt));
         }
 
         /// <summary>
-        /// The splash while it is up. Both reasons to close it can arrive at once, and the wait that finds them
-        /// does not run on the window's thread, so closing happens once and through the dispatcher.
+        /// The splash while it is up. It closes once, with the session, and the close can be asked for from a
+        /// thread that is not the window's, so it goes through the dispatcher.
         /// </summary>
         private sealed class SplashHold(Window window)
         {
@@ -131,12 +140,12 @@ namespace UWPHook
 
             private int closed;
 
-            public void Close(WindowWaitOutcome reason, string packageFamilyName)
+            public void Close()
             {
                 if (Interlocked.Exchange(ref closed, 1) != 0) return;
 
                 window.Dispatcher.InvokeAsync(window.Close);
-                LaunchLog.SplashClosed(reason, packageFamilyName, Stopwatch.GetElapsedTime(shownAt));
+                LaunchLog.SplashClosed(Stopwatch.GetElapsedTime(shownAt));
             }
         }
     }
