@@ -63,6 +63,24 @@ namespace UWPHook.Infrastructure
             }
         }
 
+        /// <summary>
+        /// The ids of every process of the package family right now, for a caller that needs the processes
+        /// themselves and not only whether one is alive: the window probe matches windows against them.
+        /// </summary>
+        public HashSet<int> ProcessIdsOf(string packageFamilyName)
+        {
+            var locations = InstallLocationsOf(packageFamilyName);
+            var processes = Process.GetProcesses();
+            try
+            {
+                return [.. processes.Where(process => BelongsTo(process.Id, packageFamilyName, locations)).Select(process => process.Id)];
+            }
+            finally
+            {
+                foreach (var process in processes) process.Dispose();
+            }
+        }
+
         /// <summary>Tells the launch trail what this look found, once per change worth a line.</summary>
         private void Report(Process? alive)
         {

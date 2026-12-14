@@ -51,10 +51,27 @@ namespace UWPHook.Infrastructure
             Log.Information("Steam environment variables ({Count}): {@SteamVariables}", variables.Count, variables);
         });
 
-        public static void SplashShown() => Guarded(() => Log.Information("Stream mode: the splash is up"));
+        public static void SplashShown() => Guarded(() =>
+            Log.Information("Stream mode: the splash is up, and stays up until the game has a window of its own"));
 
-        public static void SplashClosed(TimeSpan up) => Guarded(() =>
-            Log.Information("Stream mode: the splash was closed after {Milliseconds} ms", Milliseconds(up)));
+        /// <summary>Why the splash went away, and how long it was up: the two questions a frozen stream raises.</summary>
+        public static void SplashClosed(WindowWaitOutcome reason, string packageFamilyName, TimeSpan up) => Guarded(() =>
+        {
+            switch (reason)
+            {
+                case WindowWaitOutcome.TimedOut:
+                    // Warning, so the known-bad case is in a bug report's log: with no window of the game's own,
+                    // closing the splash leaves Steam's capture with no surface and the stream dies.
+                    Log.Warning("Stream mode: no window of {FamilyName} appeared in {Milliseconds} ms; "
+                        + "closing the splash leaves Steam nothing to capture, so the stream may freeze",
+                        packageFamilyName, Milliseconds(up));
+                    break;
+                default:
+                    Log.Information("Stream mode: the splash was closed after {Milliseconds} ms ({Reason})",
+                        Milliseconds(up), reason);
+                    break;
+            }
+        });
 
         /// <summary>What Windows' activation manager answered, and how long it took to answer.</summary>
         public static void Activated(int processId, TimeSpan took)
