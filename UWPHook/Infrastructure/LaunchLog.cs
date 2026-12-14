@@ -66,6 +66,10 @@ namespace UWPHook.Infrastructure
                         + "closing the splash leaves Steam nothing to capture, so the stream may freeze",
                         packageFamilyName, Milliseconds(up));
                     break;
+                case WindowWaitOutcome.Cancelled:
+                    Log.Information("Stream mode: the session ended before {FamilyName} showed a window; "
+                        + "the splash was closed after {Milliseconds} ms", packageFamilyName, Milliseconds(up));
+                    break;
                 default:
                     Log.Information("Stream mode: the splash was closed after {Milliseconds} ms ({Reason})",
                         Milliseconds(up), reason);

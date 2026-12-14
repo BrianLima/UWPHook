@@ -111,6 +111,36 @@ public class GameWindowWaiterTests
         Assert.NotEmpty(errors);
     }
 
+    [Fact]
+    public async Task Wait_AlreadyCancelled_ReturnsCancelledWithoutLooking()
+    {
+        _windows.WindowFrom(Family, 0);
+        using var ended = new CancellationTokenSource();
+        await ended.CancelAsync();
+
+        var outcome = await Drive(NewWaiter().WaitAsync(Family, Poll, Cap, ended.Token));
+
+        Assert.Equal(WindowWaitOutcome.Cancelled, outcome);
+        Assert.Empty(_windows.Looks);
+    }
+
+    // The session can end before any window appears (the game failed to start, or exited at once). The splash
+    // must not stay up for the rest of the cap, so the wait ends with the session rather than on the clock.
+    [Fact]
+    public async Task Wait_CancelledWhileWaiting_ReturnsCancelledBeforeTheCap()
+    {
+        using var ended = new CancellationTokenSource();
+        _windows.BeforeEachLook = () =>
+        {
+            if (_windows.Looks.Count == 3) ended.Cancel();
+        };
+
+        var outcome = await Drive(NewWaiter().WaitAsync(Family, Poll, Cap, ended.Token));
+
+        Assert.Equal(WindowWaitOutcome.Cancelled, outcome);
+        Assert.True(_windows.Elapsed < Cap, $"gave up at {_windows.Elapsed}, which is not before the {Cap} cap");
+    }
+
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private GameWindowWaiter NewWaiter(Action<Exception>? onProbeError = null) =>
@@ -129,6 +159,9 @@ public class GameWindowWaiterTests
         /// <summary>When each look happened, so a test can pin how often the wait looks.</summary>
         public List<TimeSpan> Looks { get; } = [];
 
+        /// <summary>Run at the start of each look, so a test can cancel while the wait is running.</summary>
+        public Action BeforeEachLook { get; set; } = () => { };
+
         public TimeSpan Elapsed => time.GetUtcNow() - _start;
 
         public void WindowFrom(string family, int seconds) => _windows.Add((family, TimeSpan.FromSeconds(seconds)));
@@ -138,6 +171,7 @@ public class GameWindowWaiterTests
 
         public bool AnyWindow(string packageFamilyName)
         {
+            BeforeEachLook();
             var now = Elapsed;
             Looks.Add(now);
             if (_failures.Any(failure => failure.From <= now && now < failure.Until))

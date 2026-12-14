@@ -59,7 +59,17 @@ namespace UWPHook
                 };
 
                 var running = session.RunAsync(request, poll, LauncherGrace);
-                if (splash is not null) await HoldSplashAsync(splash, request.PackageFamilyName);
+
+                if (splash is not null)
+                {
+                    // A session that ends before any window appears (the game failed to start, or exited at once)
+                    // takes the splash with it, instead of leaving it up for the rest of the cap.
+                    using var sessionEnded = new CancellationTokenSource();
+                    var holding = HoldSplashAsync(splash, request.PackageFamilyName, sessionEnded.Token);
+                    if (await Task.WhenAny(holding, running) == running) await sessionEnded.CancelAsync();
+                    await holding;
+                }
+
                 LaunchLog.Finished(request, await running);
             }
             catch (Exception e)
@@ -97,8 +107,8 @@ namespace UWPHook
             return new SplashHold(splash);
         }
 
-        /// <summary>Keeps the splash up until the game owns a window, or the cap elapses, whichever comes first.</summary>
-        private static async Task HoldSplashAsync(SplashHold splash, string packageFamilyName)
+        /// <summary>Keeps the splash up until the game owns a window, the cap elapses, or the session ends.</summary>
+        private static async Task HoldSplashAsync(SplashHold splash, string packageFamilyName, CancellationToken sessionEnded)
         {
             var windows = new PackageWindowProbe(new PackageProcessWatcher(new WindowsPackageLocations(WindowsOsVersion.Capabilities)));
             var waiter = new GameWindowWaiter(windows, TimeProvider.System)
@@ -106,7 +116,9 @@ namespace UWPHook
                 OnProbeError = e => Log.Warning(e, "Looking for a window of {FamilyName} failed", packageFamilyName),
             };
 
-            splash.Close(await waiter.WaitAsync(packageFamilyName, StreamWindowPoll, StreamSplashHoldCap), packageFamilyName);
+            splash.Close(
+                await waiter.WaitAsync(packageFamilyName, StreamWindowPoll, StreamSplashHoldCap, sessionEnded),
+                packageFamilyName);
         }
 
         /// <summary>

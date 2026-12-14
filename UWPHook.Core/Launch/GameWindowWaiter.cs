@@ -19,8 +19,12 @@ public sealed class GameWindowWaiter(IPackageWindowProbe probe, TimeProvider tim
     /// </summary>
     /// <param name="poll">How often to look for a window of the package.</param>
     /// <param name="cap">How long to wait at most, counted from the first look.</param>
-    public async Task<WindowWaitOutcome> WaitAsync(string packageFamilyName, TimeSpan poll, TimeSpan cap)
+    /// <param name="ct">Stops the wait: the session the splash belongs to has ended, so nothing is left to wait for.</param>
+    public async Task<WindowWaitOutcome> WaitAsync(
+        string packageFamilyName, TimeSpan poll, TimeSpan cap, CancellationToken ct = default)
     {
+        if (ct.IsCancellationRequested) return WindowWaitOutcome.Cancelled;
+
         var startedAt = time.GetTimestamp();
 
         while (true)
@@ -28,7 +32,14 @@ public sealed class GameWindowWaiter(IPackageWindowProbe probe, TimeProvider tim
             if (Look(packageFamilyName)) return WindowWaitOutcome.GameWindowAppeared;
             if (time.GetElapsedTime(startedAt) >= cap) return WindowWaitOutcome.TimedOut;
 
-            await Task.Delay(poll, time).ConfigureAwait(false);
+            try
+            {
+                await Task.Delay(poll, time, ct).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                return WindowWaitOutcome.Cancelled;
+            }
         }
     }
 
