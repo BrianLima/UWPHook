@@ -19,7 +19,7 @@ public class SteamInputPinTests
     [Fact]
     public void Pin_WithTheShortcutsAppId_PinsItsLayout_AndRecordsThatItDid()
     {
-        NewPin().Pin(ShortcutAppId);
+        NewPin().Pin(ShortcutAppId, streaming: true);
 
         Assert.Equal([Shortcut], _layout.Pinned);
         Assert.True(_marker.Exists());
@@ -34,7 +34,7 @@ public class SteamInputPinTests
     [InlineData("0")]
     public void Pin_WithoutAnAppIdToPinTo_PinsNothing_AndSaysWhatSteamSent(string? steamAppId)
     {
-        NewPin().Pin(steamAppId);
+        NewPin().Pin(steamAppId, streaming: true);
 
         Assert.Empty(_layout.Pinned);
         Assert.False(_marker.Exists());
@@ -46,7 +46,7 @@ public class SteamInputPinTests
     public void Unpin_AfterAPin_ResetsTheLayout_AndRemovesTheRecord()
     {
         var pin = NewPin();
-        pin.Pin(ShortcutAppId);
+        pin.Pin(ShortcutAppId, streaming: true);
 
         pin.Unpin();
 
@@ -68,7 +68,7 @@ public class SteamInputPinTests
     public void Unpin_Twice_ResetsOnce()
     {
         var pin = NewPin();
-        pin.Pin(ShortcutAppId);
+        pin.Pin(ShortcutAppId, streaming: true);
 
         pin.Unpin();
         pin.Unpin();
@@ -98,12 +98,36 @@ public class SteamInputPinTests
         Assert.Equal(0, _unpinnedAfterCrash);
     }
 
+    // At the PC the game reads the pad itself, so pinning a layout would change Steam Input for nothing.
+    [Fact]
+    public void Pin_WhenTheLaunchIsNotStreamed_PinsNothing_AndResetsNothing()
+    {
+        var pin = NewPin();
+
+        pin.Pin(ShortcutAppId, streaming: false);
+        pin.Unpin();
+
+        Assert.Empty(_layout.Pinned);
+        Assert.Equal(0, _layout.Unpins);
+        Assert.False(_marker.Exists());
+        Assert.Empty(_refused);
+    }
+
+    [Fact]
+    public void Pin_WhenTheLaunchIsNotStreamed_SaysNothingAboutTheAppId()
+    {
+        NewPin().Pin(null, streaming: false);
+
+        Assert.Empty(_refused);
+        Assert.Empty(_failed);
+    }
+
     [Fact]
     public void Pin_WhenTheSettingIsOff_PinsNothing_AndResetsNothing()
     {
         var pin = NewPin(enabled: false);
 
-        pin.Pin(ShortcutAppId);
+        pin.Pin(ShortcutAppId, streaming: true);
         pin.Unpin();
 
         Assert.Empty(_layout.Pinned);
@@ -130,7 +154,7 @@ public class SteamInputPinTests
         _layout.PinFails = new InvalidOperationException("no steam:// handler");
         var pin = NewPin();
 
-        pin.Pin(ShortcutAppId);
+        pin.Pin(ShortcutAppId, streaming: true);
         pin.Unpin();
 
         Assert.False(_marker.Exists());
@@ -145,7 +169,7 @@ public class SteamInputPinTests
         _marker.WriteFails = new IOException("the folder is read-only");
         var pin = NewPin();
 
-        pin.Pin(ShortcutAppId);
+        pin.Pin(ShortcutAppId, streaming: true);
         pin.Unpin();
 
         Assert.Equal([Shortcut], _layout.Pinned);
@@ -159,7 +183,7 @@ public class SteamInputPinTests
     {
         _layout.UnpinFails = new InvalidOperationException("steam is gone");
         var pin = NewPin();
-        pin.Pin(ShortcutAppId);
+        pin.Pin(ShortcutAppId, streaming: true);
 
         pin.Unpin();
 

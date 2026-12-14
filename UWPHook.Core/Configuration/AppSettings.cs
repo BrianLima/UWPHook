@@ -33,9 +33,9 @@ public sealed record AppSettings
     public bool StreamMode { get; init; }
 
     /// <summary>
-    /// Keep Steam Input on the game's own controller layout while it runs, instead of letting Steam fall back to
-    /// the Desktop layout once the game takes focus. On by default: without it a controller sends keyboard and
-    /// mouse input to the game.
+    /// While Steam is streaming the game, keep Steam Input on the game's own controller layout instead of letting
+    /// Steam fall back to its Desktop layout once the game takes focus. On by default: without it a controller
+    /// sends keyboard and mouse input to a streamed game. It does nothing for a game played at the PC itself.
     /// </summary>
     public bool UseGameControllerLayout { get; init; } = true;
 

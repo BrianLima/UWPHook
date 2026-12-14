@@ -28,6 +28,7 @@ public sealed class SettingsForm : ObservableObject
     {
         SecondsIndex = settings.Seconds - AppSettings.MinSeconds,
         StreamMode = settings.StreamMode,
+        UseGameControllerLayout = settings.UseGameControllerLayout,
         LogLevelIndex = (int)settings.LogLevel,
         SteamGridDbApiKey = settings.SteamGridDbApiKey,
         StyleIndex = ArtworkChoices.Styles.IndexOf(settings.ArtworkStyle),
@@ -63,6 +64,7 @@ public sealed class SettingsForm : ObservableObject
     {
         Seconds = SecondsIndex >= 0 ? SecondsIndex + AppSettings.MinSeconds : settings.Seconds,
         StreamMode = StreamMode,
+        UseGameControllerLayout = UseGameControllerLayout,
         LogLevel = Enum.IsDefined((AppLogLevel)LogLevelIndex) ? (AppLogLevel)LogLevelIndex : settings.LogLevel,
         SteamGridDbApiKey = SteamGridDbApiKey.Trim('\r', '\n'),
         ArtworkStyle = ArtworkChoices.Styles.ValueAt(StyleIndex, settings.ArtworkStyle),

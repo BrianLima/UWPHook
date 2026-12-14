@@ -11,7 +11,10 @@ public static class SteamInputAppId
 {
     /// <summary>
     /// The app id in <paramref name="value"/>, or null when Steam sent nothing usable: no value, blank, not a
-    /// number, or zero, which is Steam's own "no app".
+    /// plain decimal number, or zero, which is Steam's own "no app".
     /// </summary>
-    public static uint? From(string? value) => throw new NotImplementedException();
+    public static uint? From(string? value) =>
+        uint.TryParse(value?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var appId) && appId != 0
+            ? appId
+            : null;
 }
