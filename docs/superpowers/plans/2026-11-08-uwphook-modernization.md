@@ -381,6 +381,33 @@ streaming — the same mechanism, rediscovered.
 - Issue #177 ("Only works to launch games, then stream drops immediately (25H2)", opened 2025-11-20) reports
   the same symptom against **2.14**, so it may be a second, older cause. Do not assume the fix above closes it.
 
+### The streamed controller: a dead end, and why (2026-12-14)
+
+With streaming fixed, the next report was that a client's controller arrives as keyboard and mouse. It affects
+streamed launches only: at the PC the game reads the pad itself and Steam Input never comes between them.
+
+`controller.txt` on the host showed Steam Input activating the shortcut's own config for a few seconds and then
+falling back to app **413080**, Steam's Desktop configuration, once the game's window took focus — because the
+game's processes come from Windows' activation manager, not as children of UWPHook, so Steam never ties them to
+the shortcut. The Desktop configuration is a keyboard-and-mouse layout. Changing the shortcut's layout or
+disabling Steam Input for the shortcut both failed, because the shortcut's config is not the one in force.
+
+`steam://forceinputappid/<appid>` pins Steam Input to one app's layout (Proton-GE uses it for the same class of
+problem). It was implemented on branch `wip/steam-input-appid` (PR #188), gated on streaming detected from the
+environment, with a marker file so a killed run's pin is undone on the next start. **It worked exactly as
+designed** — the host's log showed the 413080 fallback gone, the shortcut's app id held for the whole session
+and `Controller 0 uses xinput : true` — **and the game then received no input at all.**
+
+That is the finding: UWP and GDK games read controllers through `Windows.Gaming.Input` and run inside an
+AppContainer, which blocks the process injection Steam Input's gamepad emulation depends on. So Steam's
+emulated pad is invisible to every game UWPHook launches. The keyboard-and-mouse layout was Steam coping with a
+game it cannot hook; making the layout "correct" removed the only path that reached the game. This is the same
+thing issue #17 (2020) describes, and users still hit it — one with this exact setup (ROG Ally, Forza Horizon 6,
+UWPHook) asked Microsoft about it in 2026.
+
+**PR #188 was closed unmerged; the branch is kept.** Its pin is correct and provably effective, and useless here.
+Do not reimplement it. The only approach that can work is a driver-level virtual pad (see Phase 3 item 10).
+
 ## Phase 3 — Features (plan separately, in this order)
 1. ~~**Remove UWPHook shortcuts** (replaces "Clear all", D6) + **Steam user picker** (#76).~~ Done in 2.15 (Tasks 9b and 10c-2).
 2. **Sync mode + CLI**: `UWPHook.exe sync [--remove-missing] [--user <id>]`, also a Windows Scheduled Task option (#64).
@@ -390,6 +417,17 @@ streaming — the same mechanism, rediscovered.
 6. **Sunshine/Apollo `apps.json` export** (replaces PR #85): only touch own entries, back up before writing.
 7. **Resolution switch** reimplemented via `ChangeDisplaySettingsEx` and restored on game exit (#124).
 8. In-app updates via Velopack `UpdateManager` + GitHub source; install-date sort (#61); Xbox app pre-launch option (#161).
+10. **A controller that streamed games can actually see** (2026-12-14). Steam Input's emulated pad never reaches
+   a UWP/GDK game: those read `Windows.Gaming.Input` and run in an AppContainer that blocks the injection Steam's
+   emulation needs, so a streamed client's controller arrives as keyboard and mouse (or, with the layout forced,
+   as nothing). The only approach that can work is a **driver-level virtual gamepad**, which Windows exposes as a
+   real device: a ViGEmBus pad driven from Steam Input's own state through the Steamworks Input API, which is what
+   GlosSI does. Needs: the ViGEmBus driver as a dependency or guided install, the Steamworks SDK, and a decision
+   about what UWPHook does when the driver is missing. Only pin the pad while streaming (`SteamStreaming` in the
+   environment), since a local launch needs none of it. See the field report above for the evidence and for what
+   not to try again. Until this exists, the README should say plainly that controllers do not work in streamed
+   Microsoft Store games and why.
+
 9. **Stopping from Steam also closes the game** (Brian, 2026-11-10; 3.0). Verify first how Steam stops a non-Steam shortcut (forced kill vs. close message). Approach to try: put the package's processes in a Windows Job Object owned by UWPHook with kill-on-close, so they end when UWPHook is killed. Opt-in and best effort (may fail with anti-cheat or protected processes).
 
 ## Phase 4 — Release engineering
