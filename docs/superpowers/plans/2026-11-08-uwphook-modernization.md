@@ -373,9 +373,13 @@ streaming — the same mechanism, rediscovered.
   environment variable (values that name an account, session or credential are written as `(hidden)`), the
   splash lifetime, the activation result and timing, the foreground result, the first package process, and the
   session outcome. Settings gained a Diagnostics group (open log folder, copy diagnostics) and an `INFO` level.
-- **The fix** (branch `wip/stream-capture-target`, PR off `wip/launch-diagnostics`): in stream mode the splash
-  is held across activation and closed when a visible, non-cloaked window owned by a process of the package
-  appears, or at a 60-second cap.
+- **The fix** (branch `wip/stream-capture-target`, PR #187 off `wip/launch-diagnostics`): in stream mode the
+  splash is held for the **whole session** and closes with it. Handing over to the game's own window was tried
+  first and is not enough: Steam ends the stream as soon as the process it launched owns no window, even when it
+  has already re-targeted its capture to the game. The host's log showed the re-target to `Project76` and then,
+  one second later, `Removing window 788128 for process 31716` followed by `Lost Video Stream`. The wait for the
+  game's own window was kept as instrumentation, since it records whether Steam had anything to re-target to.
+  **Verified working on Brian's hardware (2026-12-13), from a ROG Ally and a phone.**
 - **Separate, still open:** `CoAllowSetForegroundWindow` fails with `0x80070005` (access denied), so the game
   starts behind and Steam is slower to re-target to its window. Not addressed by the fix above.
 - Issue #177 ("Only works to launch games, then stream drops immediately (25H2)", opened 2025-11-20) reports
@@ -417,6 +421,8 @@ Do not reimplement it. The only approach that can work is a driver-level virtual
 6. **Sunshine/Apollo `apps.json` export** (replaces PR #85): only touch own entries, back up before writing.
 7. **Resolution switch** reimplemented via `ChangeDisplaySettingsEx` and restored on game exit (#124).
 8. In-app updates via Velopack `UpdateManager` + GitHub source; install-date sort (#61); Xbox app pre-launch option (#161).
+9. **Stopping from Steam also closes the game** (Brian, 2026-11-10; 3.0). Verify first how Steam stops a non-Steam shortcut (forced kill vs. close message). Approach to try: put the package's processes in a Windows Job Object owned by UWPHook with kill-on-close, so they end when UWPHook is killed. Opt-in and best effort (may fail with anti-cheat or protected processes).
+
 10. **A controller that streamed games can actually see** (2026-12-14). Steam Input's emulated pad never reaches
    a UWP/GDK game: those read `Windows.Gaming.Input` and run in an AppContainer that blocks the injection Steam's
    emulation needs, so a streamed client's controller arrives as keyboard and mouse (or, with the layout forced,
@@ -427,8 +433,6 @@ Do not reimplement it. The only approach that can work is a driver-level virtual
    environment), since a local launch needs none of it. See the field report above for the evidence and for what
    not to try again. Until this exists, the README should say plainly that controllers do not work in streamed
    Microsoft Store games and why.
-
-9. **Stopping from Steam also closes the game** (Brian, 2026-11-10; 3.0). Verify first how Steam stops a non-Steam shortcut (forced kill vs. close message). Approach to try: put the package's processes in a Windows Job Object owned by UWPHook with kill-on-close, so they end when UWPHook is killed. Opt-in and best effort (may fail with anti-cheat or protected processes).
 
 ## Phase 4 — Release engineering
 - Code signing: deferred (decision 4). SignPath Foundation is the candidate (#137). Also a winget manifest that points at the Velopack `Setup.exe`.
