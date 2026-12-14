@@ -15,6 +15,14 @@ public static class StreamedLaunch
     /// <summary>The variable Steam sets for a streamed launch.</summary>
     public const string Variable = "SteamStreaming";
 
-    /// <summary>True when <paramref name="environment"/> has <see cref="Variable"/> set to anything but 0.</summary>
-    public static bool Detected(Func<string, string?> environment) => throw new NotImplementedException();
+    /// <summary>The one value of <see cref="Variable"/> that says Steam is not streaming.</summary>
+    private const string NotStreaming = "0";
+
+    /// <summary>
+    /// True when <paramref name="environment"/> has <see cref="Variable"/> set to anything but 0. Steam writes 1;
+    /// a value nobody has seen yet counts as streaming, because that is the case the controller needs.
+    /// </summary>
+    /// <param name="environment">Reads an environment variable, or null when it is not set.</param>
+    public static bool Detected(Func<string, string?> environment) =>
+        environment(Variable)?.Trim() is { Length: > 0 } value && value != NotStreaming;
 }

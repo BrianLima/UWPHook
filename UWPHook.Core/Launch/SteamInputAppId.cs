@@ -9,6 +9,9 @@ namespace UWPHook.Core.Launch;
 /// </summary>
 public static class SteamInputAppId
 {
+    /// <summary>The variable Steam puts the shortcut's app id in.</summary>
+    public const string Variable = "SteamAppId";
+
     /// <summary>
     /// The app id in <paramref name="value"/>, or null when Steam sent nothing usable: no value, blank, not a
     /// plain decimal number, or zero, which is Steam's own "no app".

@@ -56,6 +56,7 @@
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
                     <TextBlock Style="{StaticResource SectionHeader}" Text="Settings" Grid.ColumnSpan="3" Margin="0,0,0,8"/>
@@ -94,14 +95,18 @@
                     <CheckBox x:Name="streaming_toggle" Grid.Row="3" Grid.ColumnSpan="3" Margin="0,4" Content="Enable streaming mode" IsChecked="{Binding Form.StreamMode}"
                               ToolTip="This fixes Steam in-home Streaming, set this in the host computer."/>
 
-                    <TextBlock x:Name="label_tags" Style="{StaticResource FieldLabel}" Grid.Row="4" Text="Add games to Steam collections"
+                    <CheckBox x:Name="controllerLayout_toggle" Grid.Row="4" Grid.ColumnSpan="3" Margin="0,4"
+                              Content="While streaming, use this game's Steam controller layout" IsChecked="{Binding Form.UseGameControllerLayout}"
+                              ToolTip="While Steam streams the game, UWPHook keeps Steam Input on that game's own controller layout instead of letting Steam fall back to its Desktop layout, which sends keyboard and mouse input to the game. It changes nothing for a game played at this PC."/>
+
+                    <TextBlock x:Name="label_tags" Style="{StaticResource FieldLabel}" Grid.Row="5" Text="Add games to Steam collections"
                                ToolTip="Exported games are added to the Steam library collections with these names, separated by commas (a collection is created when it doesn't exist). Nothing is ever removed from a collection. Leave empty to not use collections."/>
-                    <TextBox x:Name="tags_textBox" Grid.Row="4" Grid.Column="2" VerticalAlignment="Center" Margin="0,4"
+                    <TextBox x:Name="tags_textBox" Grid.Row="5" Grid.Column="2" VerticalAlignment="Center" Margin="0,4"
                              Text="{Binding Form.Tags, UpdateSourceTrigger=PropertyChanged}"/>
 
-                    <TextBlock x:Name="label_logLevel" Style="{StaticResource FieldLabel}" Grid.Row="5" Text="Log level"
+                    <TextBlock x:Name="label_logLevel" Style="{StaticResource FieldLabel}" Grid.Row="6" Text="Log level"
                                ToolTip="How much UWPHook writes to application.log"/>
-                    <ComboBox x:Name="logLevel_comboBox" Grid.Row="5" Grid.Column="2" Width="160" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,4"
+                    <ComboBox x:Name="logLevel_comboBox" Grid.Row="6" Grid.Column="2" Width="160" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,4"
                               SelectedIndex="{Binding Form.LogLevelIndex}">
                         <ComboBoxItem Content="ERROR"/>
                         <ComboBoxItem Content="INFO"/>
@@ -110,12 +115,12 @@
                     </ComboBox>
 
                     <!-- SteamGridDB -->
-                    <TextBlock Style="{StaticResource SectionHeader}" Text="SteamGridDB" Grid.Row="6" Grid.ColumnSpan="3" Margin="0,16,0,8"/>
+                    <TextBlock Style="{StaticResource SectionHeader}" Text="SteamGridDB" Grid.Row="7" Grid.ColumnSpan="3" Margin="0,16,0,8"/>
 
                     <!-- The key is masked until the user asks to see it; the masked box is kept in step by the window. -->
-                    <TextBlock x:Name="label_apiKey" Style="{StaticResource FieldLabel}" Grid.Row="7" Text="API key"
+                    <TextBlock x:Name="label_apiKey" Style="{StaticResource FieldLabel}" Grid.Row="8" Text="API key"
                                ToolTip="SteamGridDB API key used to download Steam's library artwork. Leave it blank if you don't want to download artwork."/>
-                    <Grid Grid.Row="7" Grid.Column="2" Margin="0,4">
+                    <Grid Grid.Row="8" Grid.Column="2" Margin="0,4">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
@@ -136,8 +141,8 @@
                         </Button>
                     </Grid>
 
-                    <TextBlock x:Name="label_artworkStyle" Style="{StaticResource FieldLabel}" Grid.Row="8" Text="Artwork style" ToolTip="The main style of the artwork."/>
-                    <ComboBox x:Name="style_comboBox" Grid.Row="8" Grid.Column="2" Width="200" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,4"
+                    <TextBlock x:Name="label_artworkStyle" Style="{StaticResource FieldLabel}" Grid.Row="9" Text="Artwork style" ToolTip="The main style of the artwork."/>
+                    <ComboBox x:Name="style_comboBox" Grid.Row="9" Grid.Column="2" Width="200" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,4"
                               SelectedIndex="{Binding Form.StyleIndex}">
                         <ComboBoxItem Content="Any"/>
                         <ComboBoxItem Content="Alternate"/>
@@ -147,34 +152,34 @@
                         <ComboBoxItem Content="No Logo"/>
                     </ComboBox>
 
-                    <TextBlock x:Name="label_artworkType" Style="{StaticResource FieldLabel}" Grid.Row="9" Text="Artwork type" ToolTip="Type of the artwork, animated, static or both."/>
-                    <ComboBox x:Name="type_comboBox" Grid.Row="9" Grid.Column="2" Width="200" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,4"
+                    <TextBlock x:Name="label_artworkType" Style="{StaticResource FieldLabel}" Grid.Row="10" Text="Artwork type" ToolTip="Type of the artwork, animated, static or both."/>
+                    <ComboBox x:Name="type_comboBox" Grid.Row="10" Grid.Column="2" Width="200" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,4"
                               SelectedIndex="{Binding Form.TypeIndex}">
                         <ComboBoxItem Content="Any"/>
                         <ComboBoxItem Content="Static"/>
                         <ComboBoxItem Content="Animated"/>
                     </ComboBox>
 
-                    <TextBlock x:Name="label_artworkNSFW" Style="{StaticResource FieldLabel}" Grid.Row="10" Text="NSFW artwork" ToolTip="Consider NSFW artwork?"/>
-                    <ComboBox x:Name="nfsw_comboBox" Grid.Row="10" Grid.Column="2" Width="200" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,4"
+                    <TextBlock x:Name="label_artworkNSFW" Style="{StaticResource FieldLabel}" Grid.Row="11" Text="NSFW artwork" ToolTip="Consider NSFW artwork?"/>
+                    <ComboBox x:Name="nfsw_comboBox" Grid.Row="11" Grid.Column="2" Width="200" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,4"
                               SelectedIndex="{Binding Form.NsfwIndex}">
                         <ComboBoxItem Content="No"/>
                         <ComboBoxItem Content="Any"/>
                         <ComboBoxItem Content="Yes"/>
                     </ComboBox>
 
-                    <TextBlock x:Name="label_artworkHumor" Style="{StaticResource FieldLabel}" Grid.Row="11" Text="Humorous artwork" ToolTip="Consider meme and humorous artwork?"/>
-                    <ComboBox x:Name="humor_comboBox" Grid.Row="11" Grid.Column="2" Width="200" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,4"
+                    <TextBlock x:Name="label_artworkHumor" Style="{StaticResource FieldLabel}" Grid.Row="12" Text="Humorous artwork" ToolTip="Consider meme and humorous artwork?"/>
+                    <ComboBox x:Name="humor_comboBox" Grid.Row="12" Grid.Column="2" Width="200" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,4"
                               SelectedIndex="{Binding Form.HumorIndex}">
                         <ComboBoxItem Content="No"/>
                         <ComboBoxItem Content="Any"/>
                         <ComboBoxItem Content="Yes"/>
                     </ComboBox>
 
-                    <Button x:Name="save_button" Grid.Row="12" Grid.ColumnSpan="3" Content="Save" Style="{DynamicResource AccentButtonStyle}"
+                    <Button x:Name="save_button" Grid.Row="13" Grid.ColumnSpan="3" Content="Save" Style="{DynamicResource AccentButtonStyle}"
                             HorizontalAlignment="Right" Width="120" Margin="0,16,0,0" Command="{Binding SaveCommand}"/>
 
-                    <WrapPanel Grid.Row="13" Grid.ColumnSpan="3" Margin="0,16,0,0">
+                    <WrapPanel Grid.Row="14" Grid.ColumnSpan="3" Margin="0,16,0,0">
                         <Button x:Name="update_button" Content="Check for updates" Margin="0,0,8,8"
                                 Command="{Binding OpenLinkCommand}" CommandParameter="https://github.com/BrianLima/UWPHook/releases"/>
                         <Button x:Name="help_button" Content="Get help at our Reddit" Margin="0,0,8,8"
@@ -184,9 +189,9 @@
                     </WrapPanel>
 
                     <!-- Diagnostics -->
-                    <TextBlock Style="{StaticResource SectionHeader}" Text="Diagnostics" Grid.Row="14" Grid.ColumnSpan="3" Margin="0,16,0,8"/>
+                    <TextBlock Style="{StaticResource SectionHeader}" Text="Diagnostics" Grid.Row="15" Grid.ColumnSpan="3" Margin="0,16,0,8"/>
 
-                    <WrapPanel Grid.Row="15" Grid.ColumnSpan="3">
+                    <WrapPanel Grid.Row="16" Grid.ColumnSpan="3">
                         <Button x:Name="logFolder_button" Content="Open log folder" Margin="0,0,8,8" Command="{Binding OpenLogFolderCommand}"
                                 ToolTip="Opens the folder with application.log, so you can attach it to a bug report."/>
                         <Button x:Name="diagnostics_button" Content="Copy diagnostics" Margin="0,0,8,8" Command="{Binding CopyDiagnosticsCommand}"

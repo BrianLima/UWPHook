@@ -33,8 +33,13 @@ namespace UWPHook
                 var services = new AppServices(); // the composition root, built once
                 AppLog.Configure(() => EffectiveLogLevel.Of(services.Settings.Current.LogLevel, isLaunch));
 
+                // A forced Steam Input layout outlives the UWPHook that asked for it, so every start undoes one
+                // left behind by a run that was killed, whatever this start is for.
+                var inputPin = services.SteamInput();
+                inputPin.UnpinAfterCrash();
+
                 if (LaunchRequest.TryParse(args, out var request))
-                    RunGameSession(request!, services.Settings);
+                    RunGameSession(request!, services.Settings, inputPin);
                 else if (isLaunch)
                     ExitAfter(() => GameLauncher.ReportInvalidArguments(args));
                 else
@@ -53,11 +58,11 @@ namespace UWPHook
         /// Started by Steam: no main window (it would hold the GPU and get in the way of streaming
         /// and NVIDIA Advanced Optimus). UWPHook exits when the game's session ends.
         /// </summary>
-        private async void RunGameSession(LaunchRequest request, ISettingsService settings)
+        private async void RunGameSession(LaunchRequest request, ISettingsService settings, SteamInputPin inputPin)
         {
             try
             {
-                await GameLauncher.RunAsync(request, settings);
+                await GameLauncher.RunAsync(request, settings, inputPin);
             }
             finally
             {

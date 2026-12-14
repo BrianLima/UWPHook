@@ -51,6 +51,41 @@ namespace UWPHook.Infrastructure
             Log.Information("Steam environment variables ({Count}): {@SteamVariables}", variables.Count, variables);
         });
 
+        /// <summary>
+        /// Whether Steam is streaming this launch. It is worth a line of its own whatever the controller does: it
+        /// says which half of the log's symptoms to expect, and it is what decides whether the game's controller
+        /// layout is pinned.
+        /// </summary>
+        public static void Streamed(bool streamed) => Guarded(() => Log.Information(streamed
+            ? "Steam is streaming this launch, so the controller reaches the game only through Steam Input"
+            : "Steam is not streaming this launch"));
+
+        /// <summary>Which controller layout Steam Input is held on, and for which app id.</summary>
+        public static void InputPinned(uint appId) => Guarded(() =>
+            Log.Information("Steam Input is pinned to app id {AppId}: this game's controller layout stays in force while it runs", appId));
+
+        public static void InputUnpinned() => Guarded(() =>
+            Log.Information("Steam Input is no longer pinned: the forced app id is back to 0"));
+
+        /// <summary>
+        /// A pin an earlier UWPHook left behind, undone on this start. It is written whatever this start is for,
+        /// because the forced layout outlived the run that asked for it.
+        /// </summary>
+        public static void InputUnpinnedAfterCrash() => Guarded(() =>
+            Log.Information("An earlier UWPHook left Steam Input pinned; the forced app id is back to 0"));
+
+        /// <summary>
+        /// Steam sent no app id to pin to. A Warning, because a streamed game is then played on the Desktop
+        /// layout: keyboard and mouse input, whatever the controller does.
+        /// </summary>
+        public static void InputAppIdRefused(string? steamAppId) => Guarded(() =>
+            Log.Warning("Steam Input was not pinned: {Variable} is {SteamAppId}, which is not an app id",
+                SteamInputAppId.Variable, steamAppId is null ? "(not set)" : $"\"{steamAppId}\""));
+
+        /// <summary>A step of the pin that failed, and the launch carried on without: the game matters more.</summary>
+        public static void InputPinFailed(string what, Exception e) => Guarded(() =>
+            Log.Warning(e, "Steam Input: {What} failed", what));
+
         public static void SplashShown() => Guarded(() =>
             Log.Information("Stream mode: the splash is up, and stays up for the whole session"));
 

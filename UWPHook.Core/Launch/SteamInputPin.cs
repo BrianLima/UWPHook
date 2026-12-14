@@ -41,7 +41,7 @@ public sealed class SteamInputPin(ISteamInputLayout layout, IPinnedLayoutMarker 
     /// <param name="streaming">Whether Steam is streaming this launch; see <see cref="StreamedLaunch"/>.</param>
     public void Pin(string? steamAppId, bool streaming)
     {
-        if (!enabled) return;
+        if (!enabled || !streaming) return;
 
         if (SteamInputAppId.From(steamAppId) is not { } appId)
         {

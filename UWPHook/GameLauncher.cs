@@ -29,7 +29,12 @@ namespace UWPHook
         private static readonly TimeSpan StreamWindowPoll = TimeSpan.FromMilliseconds(500);
 
         /// <summary>Runs the whole session. Never throws: errors are logged and shown in a message box.</summary>
-        public static async Task RunAsync(LaunchRequest request, ISettingsService settingsService)
+        /// <param name="inputPin">
+        /// Holds Steam Input on this game's controller layout while it runs. It is reset in the <c>finally</c>: a
+        /// forced layout is global and stays in force until it is reset, so leaving one behind would pin the
+        /// user's controller to this game's layout everywhere.
+        /// </param>
+        public static async Task RunAsync(LaunchRequest request, ISettingsService settingsService, SteamInputPin inputPin)
         {
             SplashHold? splash = null;
             try
@@ -39,6 +44,12 @@ namespace UWPHook
                 LaunchLog.Header();
                 LaunchLog.Request(request, settings, poll);
                 LaunchLog.SteamEnvironment();
+
+                // Only a streamed launch needs the pin: at the PC the game reads the pad itself, and Steam Input
+                // never comes between them. Steam's own environment says which this is, not the stream mode setting.
+                var streamed = StreamedLaunch.Detected(Environment.GetEnvironmentVariable);
+                LaunchLog.Streamed(streamed);
+                inputPin.Pin(Environment.GetEnvironmentVariable(SteamInputAppId.Variable), streamed);
 
                 // Stream mode keeps the splash for the whole session, not just until the game has a window.
                 // Steam ends the stream as soon as the process it launched owns no window, even when it has
@@ -80,6 +91,7 @@ namespace UWPHook
             }
             finally
             {
+                inputPin.Unpin();
                 splash?.Close();
             }
         }

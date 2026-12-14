@@ -4,6 +4,7 @@ using Serilog;
 using UWPHook.Core.Configuration;
 using UWPHook.Core.Diagnostics;
 using UWPHook.Core.Install;
+using UWPHook.Core.Launch;
 using UWPHook.Core.Steam;
 using UWPHook.Presentation;
 using UWPHook.Presentation.Games;
@@ -21,6 +22,9 @@ namespace UWPHook.Infrastructure
         private static readonly string AppDataFolder =
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Briano", "UWPHook");
 
+        /// <summary>The file that says UWPHook pinned Steam Input to a layout and has not reset it yet.</summary>
+        private const string PinnedLayoutMarker = "steam-input-pinned";
+
         /// <summary>
         /// How long a Steam that was asked to exit may take. Steam can be busy for a while (syncing cloud saves, a
         /// large library); giving up early would leave it closed, because it still exits a little later with nobody
@@ -37,6 +41,21 @@ namespace UWPHook.Infrastructure
         }
 
         public ISettingsService Settings { get; }
+
+        /// <summary>
+        /// Steam Input's forced controller layout for this run, with the record of a pin
+        /// (<c>%AppData%\Briano\UWPHook\steam-input-pinned</c>) that outlives a run which was killed.
+        /// </summary>
+        public SteamInputPin SteamInput() =>
+            new(new SteamInputLayoutUrl(), new PinnedLayoutMarkerFile(Path.Combine(AppDataFolder, PinnedLayoutMarker)),
+                Settings.Current.UseGameControllerLayout)
+            {
+                OnPinned = LaunchLog.InputPinned,
+                OnUnpinned = LaunchLog.InputUnpinned,
+                OnUnpinnedAfterCrash = LaunchLog.InputUnpinnedAfterCrash,
+                OnAppIdRefused = LaunchLog.InputAppIdRefused,
+                OnFailed = LaunchLog.InputPinFailed,
+            };
 
         /// <summary>The games list, and the Settings window it opens, with the services they share.</summary>
         public UWPHook.GamesWindow GamesWindow(Dispatcher dispatcher)
