@@ -21,11 +21,15 @@ public sealed class GameWindowWaiter(IPackageWindowProbe probe, TimeProvider tim
     /// <param name="cap">How long to wait at most, counted from the first look.</param>
     public async Task<WindowWaitOutcome> WaitAsync(string packageFamilyName, TimeSpan poll, TimeSpan cap)
     {
-        // A stub: it looks once and gives up, so the waiting and the cap are still missing.
-        if (Look(packageFamilyName)) return WindowWaitOutcome.GameWindowAppeared;
+        var startedAt = time.GetTimestamp();
 
-        await Task.Delay(poll, time).ConfigureAwait(false);
-        return WindowWaitOutcome.TimedOut;
+        while (true)
+        {
+            if (Look(packageFamilyName)) return WindowWaitOutcome.GameWindowAppeared;
+            if (time.GetElapsedTime(startedAt) >= cap) return WindowWaitOutcome.TimedOut;
+
+            await Task.Delay(poll, time).ConfigureAwait(false);
+        }
     }
 
     private bool Look(string packageFamilyName)
