@@ -16,6 +16,37 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+# The runtime most people need. Its installer and portable zip get the names that sort to the top.
+$PrimaryRid = 'win-x64'
+
+# What a visitor should read instead of a runtime identifier.
+$ArchNames = @{ 'win-x64' = 'Windows-x64'; 'win-arm64' = 'Windows-ARM64' }
+
+function Get-UploadName {
+    <#
+    .SYNOPSIS
+    The name a release asset is uploaded under.
+
+    .DESCRIPTION
+    GitHub lists a release's assets sorted by name, case-insensitively, whatever order they were uploaded in, so
+    the names alone decide what a visitor sees first. The primary runtime's installer and portable zip are named
+    so they sort above everything else ("I" then "P", ahead of "releases.*", "SHA256SUMS" and "UWPHook-*"); the
+    other runtime's keep the UWPHook prefix and sort below them. Velopack's own names are left alone for the
+    update feed and the packages it lists, because the updater fetches those by name.
+    #>
+    param([Parameter(Mandatory)][string]$Name, [Parameter(Mandatory)][string]$Rid)
+
+    $arch = $ArchNames[$Rid]
+    if (-not $arch) { return $Name }
+
+    $leads = $Rid -eq $PrimaryRid
+    switch -Wildcard ($Name) {
+        '*Setup.exe'    { if ($leads) { "Install-UWPHook-$Version-$arch.exe" }  else { "UWPHook-$Version-$arch-Installer.exe" } }
+        '*Portable.zip' { if ($leads) { "Portable-UWPHook-$Version-$arch.zip" } else { "UWPHook-$Version-$arch-Portable.zip" } }
+        default         { $Name }
+    }
+}
+
 $upload = Join-Path $OutputRoot 'upload'
 New-Item -ItemType Directory -Force -Path $upload | Out-Null
 
@@ -43,8 +74,9 @@ foreach ($rid in $Rids) {
     $assets = Get-ChildItem $out -File | Where-Object { $_.Name -cnotmatch '^RELEASES' -and $_.Name -notlike 'assets.*.json' }
     if (-not ($assets | Where-Object Name -eq "releases.$rid.json")) { throw "vpk produced no releases.$rid.json feed for $rid." }
     foreach ($file in $assets) {
-        $target = Join-Path $upload $file.Name
-        if (Test-Path $target) { throw "Two runtimes produced $($file.Name); their release assets would overwrite each other." }
+        $name = Get-UploadName -Name $file.Name -Rid $rid
+        $target = Join-Path $upload $name
+        if (Test-Path $target) { throw "Two runtimes produced $name; their release assets would overwrite each other." }
         Copy-Item $file.FullName $target
     }
 }
