@@ -435,9 +435,64 @@ Do not reimplement it. The only approach that can work is a driver-level virtual
    Microsoft Store games and why.
 
 ## Phase 4 — Release engineering
-- Code signing: deferred (decision 4). SignPath Foundation is the candidate (#137). Also a winget manifest that points at the Velopack `Setup.exe`.
+- Code signing: deferred (decision 4). SignPath Foundation is the candidate (#137).
 - Issue templates (bug report asks for `application.log`, Windows build, PowerShell default), labels `streaming`, `missing-game`, `needs-retest`.
 - Delete the stale branches `SteamWorksNet`, `UWPTest`, `feature/joystick-binding`.
+
+### winget manifest (researched 2026-12-19; do this before any Store work)
+
+The cheapest distribution UWPHook can add, and it does not fight Velopack: a copy that has updated itself writes
+the current version into its uninstall entry, so `winget upgrade` has nothing to do, and a manifest that falls
+behind only means a new install starts a version back and then updates itself.
+
+winget's community repo refuses anything that cannot install unattended, so the gating question was Velopack's
+silent switch. **Answered: `Setup.exe` takes `-s, --silent`** ("hides all dialogs and answers 'yes' to all
+prompts", per Velopack's CLI reference), with `-t, --installto` for the directory and
+`Update.exe uninstall --silent` for an unattended removal. So the work is a manifest PR, nothing more.
+
+Values for the manifest (generate the files with `wingetcreate new <installer url>` or Komac, which emit the
+current schema version and compute the hash — do not hand-write the schema):
+
+- `PackageIdentifier: BrianLima.UWPHook`, `Publisher: Brian Lima`, `PackageName: UWPHook`
+- `InstallerType: exe`, `Scope: user` (Velopack installs into `%LocalAppData%` without elevation)
+- `InstallerSwitches: { Silent: --silent, SilentWithProgress: --silent }`
+- One installer entry per architecture: `x64` → `Install-UWPHook-<version>-Windows-x64.exe`,
+  `arm64` → `UWPHook-<version>-Windows-ARM64-Installer.exe`, both from the GitHub release
+- `InstallerSha256` from the release's `SHA256SUMS.txt`
+- `AppsAndFeaturesEntries` matching the uninstall entry Velopack writes, so `winget upgrade` and
+  `winget uninstall` find the installed copy. **Check what Velopack actually writes there before submitting.**
+- Licence MIT, `ShortDescription` from the README
+
+Submit against a released version, not a prerelease: winget-pkgs does not take release candidates. So the first
+submission is 2.15.0, after the RC period.
+
+### Microsoft Store (researched 2026-12-19; gated on one test, probably not worth it)
+
+Packaging is routine — a WPF app ships as MSIX via Desktop Bridge — and the capabilities are a smaller problem
+than they look: AppContainer capability rules apply to apps that run in an AppContainer, while a *desktop* app
+packaged as MSIX runs at medium integrity in a far looser sandbox, so UWPHook keeps `PackageManager`
+enumeration, writing `shortcuts.vdf` and stopping Steam without `packageQuery` or `broadFileSystemAccess`, both
+of which Microsoft explicitly discourages for Store submissions. Only `runFullTrust` is declared, which is the
+ordinary case for a packaged Win32 app and approved by saying so at submission.
+
+**The blocker is the install path.** MSIX installs under `C:\Program Files\WindowsApps\<PackageFullName>`,
+whose name carries the version, so the folder changes on every update — and `shortcuts.vdf` holds an absolute
+exe path. Every update would break every exported shortcut: the problem Velopack's `current\` folder and
+ruling R24 exist to solve. MSIX's answer is an **app execution alias**, a stable `UWPHook.exe` under
+`%LocalAppData%\Microsoft\WindowsApps` that survives updates.
+
+**The gating test, and the reason to expect a no:** an alias launch of a packaged app goes through Windows'
+activation machinery rather than starting as a plain child process — which is *exactly* why UWPHook exists at
+all, since Steam cannot track an activated packaged app. If Steam launches a Store-packaged UWPHook that way,
+Steam may lose track of UWPHook itself: no playtime, and, given what the streaming work established about Steam
+tying a stream to the launched process's window, probably no streaming either. Before any other Store work:
+package a build, install it, point a Steam shortcut at the alias, launch it, and see whether Steam shows
+"Playing" for the whole session. If it does not, the Store is closed to this app whatever the packaging looks
+like.
+
+Also, if it ever ships: the Store build needs Velopack's updater disabled, or users are nagged by two update
+mechanisms. And Store review of an app that adds Microsoft Store games to a competitor's storefront is a risk
+that cannot be predicted from the documentation.
 
 ## Self-review notes
 - Every 🔴 cluster in report §5 maps to Tasks 3–6. 🟠 maps to Task 8. Features map to Phase 3. CI and release map to Tasks 2, 7 and Phase 4.
