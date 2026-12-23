@@ -4,7 +4,7 @@ All notable changes to UWPHook are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [2.15.0] - Unreleased
+## [2.15.0] - 2026-12-23
 
 A stabilization release: the app list loads again, existing shortcuts launch again, and exporting no longer hangs or crashes.
 
