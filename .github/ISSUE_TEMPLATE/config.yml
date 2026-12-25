@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions and help
+    url: https://www.reddit.com/r/UWPHook/
+    about: r/UWPHook is the fastest place to ask how something works or whether a game is supported.
+  - name: Releases and changelog
+    url: https://github.com/BrianLima/UWPHook/releases/latest
+    about: Check you are on the latest version before filing — most reports are fixed in 2.15.

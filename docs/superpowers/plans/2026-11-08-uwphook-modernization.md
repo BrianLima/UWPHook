@@ -436,7 +436,12 @@ Do not reimplement it. The only approach that can work is a driver-level virtual
 
 ## Phase 4 — Release engineering
 - Code signing: deferred (decision 4). SignPath Foundation is the candidate (#137).
-- Issue templates (bug report asks for `application.log`, Windows build, PowerShell default), labels `streaming`, `missing-game`, `needs-retest`.
+- ~~Issue templates, labels `streaming`, `missing-games`, `needs-retest`.~~ Done 2026-12-25: four issue
+  forms (bug, game missing from the list, streaming, feature request), a `config.yml` pointing questions at
+  r/UWPHook, and a pull request template. Each form asks for **Settings → Diagnostics → Copy diagnostics**
+  rather than for a version and a Windows build separately, since that one paste carries both plus the log
+  tail. The original note's "PowerShell default" field is gone with PowerShell itself. The streaming form
+  states the controller limitation up front and asks for `streaming_log.txt` from the host.
 - Delete the stale branches `SteamWorksNet`, `UWPTest`, `feature/joystick-binding`.
 
 ### winget manifest (researched 2026-12-19; do this before any Store work)

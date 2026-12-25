@@ -1,0 +1,24 @@
+name: Feature request
+description: Suggest something UWPHook should do
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do
+      description: The problem you have, rather than the solution you have in mind. It often has more than one answer.
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: What you would like UWPHook to do
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you do today instead
+      description: Another tool, a manual workaround, or nothing.

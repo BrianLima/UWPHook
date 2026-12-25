@@ -1,0 +1,63 @@
+name: Steam Remote Play / streaming
+description: Streaming a game launched through UWPHook does not work
+labels: ["streaming"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Two things are already known, so please read these first.**
+
+        **Controllers in streamed Microsoft Store games arrive as keyboard and mouse, or not at all.** This is
+        not fixable from UWPHook's side. Store and Game Pass games read controllers through
+        `Windows.Gaming.Input` and run in a sandbox that Steam Input cannot inject into, so Steam's emulated pad
+        is invisible to them and Steam falls back to its keyboard-and-mouse Desktop layout. A driver-level
+        virtual pad is planned for 3.0. Playing at the PC with a controller plugged in is unaffected.
+
+        **Streams freezing the moment a game launched was fixed in 2.15.0.** If you are on an older version,
+        please update before filing.
+
+  - type: textarea
+    id: what-happens
+    attributes:
+      label: What you see on the client
+      description: Frozen picture, black screen, the red bad-connection icon, the stream ending — and how long after launching.
+    validations:
+      required: true
+
+  - type: input
+    id: client
+    attributes:
+      label: Client device
+      description: Steam Deck, phone, another PC, ROG Ally, Steam Link box, TV app, and so on.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Which games
+      options:
+        - label: It happens with every app I launch through UWPHook (try the Xbox app or Notepad to check).
+        - label: A game launched directly in Steam (not through UWPHook) streams fine.
+
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: UWPHook diagnostics
+      description: |
+        **Settings → Diagnostics → Copy diagnostics**, pasted here. A launch always writes to the log now,
+        whatever log level you picked, including whether Steam told UWPHook it was a streamed launch.
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
+    id: steam-log
+    attributes:
+      label: Steam's streaming log from the host PC
+      description: |
+        The last few hundred lines of `Steam\logs\streaming_log.txt` on the PC the game runs on (usually
+        `C:\Program Files (x86)\Steam\logs\streaming_log.txt`). This file is what identified the 2.15 streaming
+        bug — it records which window Steam is capturing and when it loses it, so it is by far the most useful
+        thing you can attach.
+      render: text
