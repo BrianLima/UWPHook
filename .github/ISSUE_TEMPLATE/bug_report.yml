@@ -1,0 +1,60 @@
+name: Bug report
+description: Something in UWPHook does not work
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Two quicker routes first:
+
+        - **A game is missing from the list** → use the "Game missing from the list" template instead.
+        - **Streaming freezes, goes black, or the controller acts as keyboard** → use the "Steam Remote Play / streaming" template instead.
+
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: |
+        In UWPHook, open **Settings → Diagnostics → Copy diagnostics**, then paste it here. It contains your
+        UWPHook version, Windows version, whether UWPHook is installed or portable, your settings and the end of
+        the log. Your SteamGridDB key is never included.
+      placeholder: Paste the diagnostics report here.
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happens
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+
+  - type: input
+    id: game
+    attributes:
+      label: Which game or app
+      description: If it only happens with one, name it. Leave blank if it happens with all of them.
+
+  - type: dropdown
+    id: when
+    attributes:
+      label: When does it happen
+      options:
+        - Starting UWPHook
+        - Loading the list of games
+        - Exporting to Steam
+        - Launching a game from Steam
+        - Somewhere else (say so above)
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you file
+      options:
+        - label: I am on the latest release, and the diagnostics above say which version that is.
+          required: true
+        - label: If I upgraded from 2.14, I exported my games again afterwards (2.14's shortcuts point at the old path until you do).

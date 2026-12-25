@@ -1,0 +1,54 @@
+name: Game missing from the list
+description: A game you have installed does not appear in UWPHook
+labels: ["missing-games"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        2.15 rewrote how UWPHook finds installed apps, and games whose executable it cannot work out are now
+        listed rather than hidden. If you are on an older version, please try the latest release first.
+
+  - type: input
+    id: game
+    attributes:
+      label: Which game
+      description: The name as it appears in the Xbox app or the Microsoft Store.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: system-apps
+    attributes:
+      label: Does it appear with "Show system apps" ticked?
+      description: Some games are published in a way that puts them in that group. Worth checking before anything else.
+      options:
+        - label: I ticked "Show system apps" and looked again.
+          required: true
+        - label: It appears when "Show system apps" is ticked.
+
+  - type: textarea
+    id: package
+    attributes:
+      label: What Windows says about the package
+      description: |
+        Run this in PowerShell, replacing the name with part of your game's name, and paste the output:
+
+        ```powershell
+        Get-AppxPackage *YourGame* | Select-Object Name, PackageFamilyName, InstallLocation
+        ```
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: |
+        Set **Settings → Log level** to `DEBUG`, save, reload the list, then use
+        **Settings → Diagnostics → Copy diagnostics** and paste it here. At `DEBUG` the log records how many
+        packages were read, how many apps were listed, and how many were skipped — which is usually what
+        identifies the cause.
+      render: text
+    validations:
+      required: true
