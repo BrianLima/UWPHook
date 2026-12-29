@@ -42,7 +42,7 @@ table {
   border-collapse: collapse;
 }
 body {
-  font-family: 'Helvetica Neue', Helvetica, Arial, serif;
+  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
   font-size: 13px;
   line-height: 1.5;
   color: #000;
@@ -66,17 +66,17 @@ header h1 {
   letter-spacing: -1px;
 }
 
-header h2 {
+header .tagline {
   font-size: 24px;
   font-weight: normal;
   line-height: 1.3;
   color: #aaa;
   letter-spacing: -1px;
 }
-#downloads {
+#sidebar {
   display: none;
 }
-#main_content {
+#main-content {
   padding-top: 20px;
 }
 
