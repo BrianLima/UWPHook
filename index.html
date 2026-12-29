@@ -1,129 +1,151 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
-    <meta charset='utf-8'>
-    <meta http-equiv="X-UA-Compatible" content="chrome=1">
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-    <link href='https://fonts.googleapis.com/css?family=Architects+Daughter' rel='stylesheet' type='text/css'>
-    <link rel="stylesheet" type="text/css" href="stylesheets/stylesheet.css" media="screen">
-    <link rel="stylesheet" type="text/css" href="stylesheets/github-light.css" media="screen">
-    <link rel="stylesheet" type="text/css" href="stylesheets/print.css" media="print">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>UWPHook: add Xbox Game Pass and Windows Store games to Steam</title>
+    <meta name="description" content="UWPHook is a free, open-source Windows app that adds your Xbox Game Pass and Microsoft Store (UWP) games to Steam, with artwork, collections and playtime.">
+    <link rel="canonical" href="https://briano.dev/UWPHook/">
+    <link rel="icon" type="image/png" href="images/favicon.png">
 
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://briano.dev/UWPHook/">
+    <meta property="og:title" content="UWPHook">
+    <meta property="og:description" content="Add your Xbox Game Pass and Microsoft Store games to Steam.">
+    <meta property="og:image" content="https://briano.dev/UWPHook/images/select-games.jpg">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="stylesheet" href="stylesheets/stylesheet.css" media="screen">
+    <link rel="stylesheet" href="stylesheets/print.css" media="print">
+
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"></script>
     <script>
-     (function(i,s,o,g,r,a,m){i['GoogleAnalyticsObject']=r;i[r]=i[r]||function(){
-     (i[r].q=i[r].q||[]).push(arguments)},i[r].l=1*new Date();a=s.createElement(o),
-      m=s.getElementsByTagName(o)[0];a.async=1;a.src=g;m.parentNode.insertBefore(a,m)
-     })(window,document,'script','https://www.google-analytics.com/analytics.js','ga');
-     ga('create', 'UA-85368545-1', 'auto');
-     ga('send', 'pageview');
+      (adsbygoogle = window.adsbygoogle || []).push({
+        google_ad_client: "ca-pub-3390090022711625",
+        enable_page_level_ads: true
+      });
     </script>
-    
-    <!--[if lt IE 9]>
-    <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
-    <![endif]-->
-
-    <title>UWPHook by BrianLima</title>
   </head>
-  
-  <script async src="//pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"></script>
-  <script>
-  (adsbygoogle = window.adsbygoogle || []).push({
-    google_ad_client: "ca-pub-3390090022711625",
-    enable_page_level_ads: true
-  });
-  </script>
 
   <body>
     <header>
       <div class="inner">
         <h1>UWPHook</h1>
-        <h2>Add Windows Store games and apps as non-Steam games on Steam with a single click!</h2>
+        <p class="tagline">Add your Xbox Game Pass and Windows Store games to Steam</p>
         <a href="https://github.com/BrianLima/UWPHook" class="button"><small>View project on</small> GitHub</a>
       </div>
     </header>
 
     <div id="content-wrapper">
       <div class="inner clearfix">
-        <section id="main-content">
-          <h1>
-<a id="uwphook" class="anchor" href="#uwphook" aria-hidden="true"><span aria-hidden="true" class="octicon octicon-link"></span></a>UWPHook</h1>
+        <main id="main-content">
+          <h2 id="uwphook">What it does</h2>
 
-<p><img src="http://imgur.com/gWwR02D.png" alt=""></p>
+          <p>Steam can't see games installed from the Microsoft Store or the Xbox app, so you can't add them the usual way. UWPHook finds them, adds them to your Steam library, and launches them so that Steam shows what you are playing and counts your playtime.</p>
 
-<p>Small project to link UWP games to Steam</p>
+          <h3 id="whats-new">New in 2.15</h3>
 
-<p>If you want to add Windows Store Games to Steam you need to do a bit of a warkaround because Steam can't see UWP apps, and there's a chance Steam won't show it on your "Currently playing" status. This app aims to simplify a little bit the process where it is possible by automating the scripting and launching of Windows Store apps and games.</p>
+          <ul>
+            <li><strong>The app list works again.</strong> UWPHook asks Windows directly for your apps, so it no longer depends on PowerShell.</li>
+            <li><strong>Nothing else to install.</strong> You don't need .NET or administrator rights, and there is a build for ARM64 PCs.</li>
+            <li><strong>Exporting is safer.</strong> UWPHook asks before closing Steam, backs up your shortcuts first, and only touches the ones it created.</li>
+            <li><strong>Steam collections.</strong> Exported games can go straight into the collections you name in Settings.</li>
+            <li><strong>Pick your Steam accounts.</strong> Export to all of them, or only the ones you choose.</li>
+            <li><strong>A new look</strong> that follows your Windows light or dark theme.</li>
+          </ul>
 
-<h1>
-<a id="to-add-uwp-games-to-steam" class="anchor" href="#to-add-uwp-games-to-steam" aria-hidden="true"><span aria-hidden="true" class="octicon octicon-link"></span></a>To add UWP games to Steam</h1>
+          <p>The full list is in the <a href="https://github.com/BrianLima/UWPHook/blob/master/CHANGELOG.md">changelog</a>.</p>
 
-<p><a href="https://github.com/BrianLima/UWPHook/releases">Download the latest version of UWPHook</a> and store it somewhere on your PC.</p>
+          <h2 id="download">Download</h2>
 
-<p><img src="http://i.imgur.com/wOV8QwD.png" alt=""></p>
+          <p>Get UWPHook from the <a href="https://github.com/BrianLima/UWPHook/releases/latest">latest release</a>. It runs on Windows 10 (version 1809 or later) and Windows 11.</p>
 
-<p>Click "load installed UWP Apps", we will find every UWP app installed on your PC.</p>
+          <ul>
+            <li><strong>Installer (recommended):</strong> <code>UWPHook-Installer.exe</code></li>
+            <li><strong>Portable:</strong> <code>Portable-UWPHook.zip</code>. Extract it to a folder you won't move later, because your Steam shortcuts point at it.</li>
+            <li><strong>ARM64 PCs</strong> (Snapdragon and similar): the installer or portable file with <code>ARM64</code> in its name.</li>
+          </ul>
 
-<p><img src="http://i.imgur.com/ppivtS5.png" alt=""></p>
+          <div class="notice">
+            <h3 id="upgrading">Upgrading from 2.14 or older</h3>
+            <p><strong>Don't run the old uninstaller, and don't delete <code>%AppData%\Briano\UWPHook</code>.</strong> The old uninstaller deletes that whole folder, which also holds your shortcut backups and the icons your Steam shortcuts use.</p>
+            <p>Install the new version, open it once to import your settings, then export your games again. Your playtime and artwork are kept. The <a href="https://github.com/BrianLima/UWPHook#upgrading-from-214-or-older">upgrade guide</a> explains how to remove the old files safely.</p>
+          </div>
 
-<p>Select every app you want to add to Steam, change the name by doubleclicking the "name" collumn, press "Export selected apps to Steam" and boom, every app you selected will be added to Steam.</p>
+          <h2 id="to-add-uwp-games-to-steam">Add your games to Steam</h2>
 
-<p>Close UWPHook, restart Steam, click play on your UWP game, and Steam will show your current game on your status as long as you are playing it! </p>
+          <ol>
+            <li>Open UWPHook. It lists the apps and games installed on your PC.</li>
+            <li>
+              Tick the games you want. The filter box helps you find them, and you can double-click a name to change it.
+              <img src="images/select-games.jpg" width="786" height="593" alt="The UWPHook window listing installed apps with their icons. Ball X Pit is ticked, and the Export selected apps to Steam button is at the bottom right.">
+            </li>
+            <li>Press <strong>Export selected apps to Steam</strong>. If Steam is running, UWPHook asks to close it, then starts it again when it's done.</li>
+            <li>Press Play in Steam. Your status shows the game for as long as you are playing it!</li>
+          </ol>
 
-<hr>
+          <h2 id="steamgriddb">Artwork from SteamGridDB</h2>
 
-<h1>
-<a id="troubleshooting" class="anchor" href="#troubleshooting" aria-hidden="true"><span aria-hidden="true" class="octicon octicon-link"></span></a>Troubleshooting</h1>
+          <p>UWPHook can download covers, banners and logos for your games from <a href="https://www.steamgriddb.com">SteamGridDB</a>. Open Settings, press the key button to get a free API key, paste it in and save. Artwork is added the next time you export.</p>
 
-<ul>
-<li><strong>Steam's Overlay isn't working!</strong></li>
-<li><p>Unfortunately, it's a Steam limitation, Valve has to update it in order to work properly with UWP, DXTory is a recommended overlay for UWP games. </p></li>
-<li><p><strong>Steam Link launches the game but input doesn't work!</strong></p></li>
-<li><p>Unfortunately, another limitation by Steam, i have some ideas as to why it isn't working, but i can't give an ETA for when i can fix this, or even if it's fixable on my end, since Valve didn't released the Link in Brazil and i can't get one to test.</p></li>
-<li><p><strong>Steam Controller isn't working</strong></p></li>
-<li><p>Another limitation by Steam, some people reported it works with "Desktop Mode" configuration, but i can't verify this. </p></li>
-<li><p><strong>My question isn't listed here!</strong></p></li>
-<li>Drop by our subreddit and ask a question over there, maybe someone will help you, i surely will as soon as i can
-<strong><a href="https://www.reddit.com/r/uwphook">https://www.reddit.com/r/uwphook</a></strong>
-</li>
-</ul>
+          <p><img src="images/steamgriddb-settings.jpg" width="560" height="292" alt="The SteamGridDB section of Settings, with a hidden API key and choices for artwork style, artwork type, NSFW artwork and humorous artwork."></p>
 
-<hr>
+          <p>You can filter by style, or choose static or animated artwork. UWPHook uses the first match it finds.</p>
 
-<h1>
-<a id="about" class="anchor" href="#about" aria-hidden="true"><span aria-hidden="true" class="octicon octicon-link"></span></a>About</h1>
+          <h2 id="troubleshooting">Troubleshooting</h2>
 
-<p>This software is open-source under the MIT License.</p>
+          <h3>A game doesn't start from Steam, or I see "Value does not fall within the expected range"</h3>
+          <p>The shortcut was probably made by an older version. Open UWPHook 2.15 and export the game again.</p>
 
-<p>If you like what i did with it and want to suport me, you can cheer me up at my <a href="http://www.twitter.com/brianostorm" title="Twitter">Twitter</a> or <a href="https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&amp;hosted_button_id=9YPV3FHEFRAUQ%22">pay me a coffee via Paypal, it will help me to continue to build amazing open source tools for you!"</a></p>
+          <h3>My exported games don't show up in Steam</h3>
+          <p>Steam only reads its shortcuts when it starts. If UWPHook couldn't close Steam, it wrote nothing: close Steam yourself, export again, then start Steam.</p>
 
-<p>Thanks for your support, and game on!</p>
-        </section>
+          <h3>A game is missing from the list</h3>
+          <p>Tick <strong>Show system apps</strong> and look again. If a game that starts from the Start menu still isn't there, <a href="https://github.com/BrianLima/UWPHook/issues/new/choose">report it on GitHub</a>.</p>
+
+          <h3>Steam's overlay isn't working</h3>
+          <p>That's a Steam limitation with UWP games, and UWPHook can't fix it.</p>
+
+          <h3>Streaming with Steam Link or Remote Play</h3>
+          <p>Turn on <strong>Enable streaming mode</strong> in Settings, on the PC that runs the game. A controller on the streaming device may reach the game as a keyboard and mouse, because Steam's controller emulation doesn't work with UWP games.</p>
+
+          <h3>Does it work on the Steam Deck?</h3>
+          <p>No. UWPHook and the games it launches need Windows.</p>
+
+          <h3>My question isn't listed here</h3>
+          <p>The <a href="https://github.com/BrianLima/UWPHook#troubleshooting">README</a> covers more cases, including restoring a backup. You can also ask on <a href="https://www.reddit.com/r/uwphook">r/uwphook</a>. Please use <strong>Settings &gt; Copy diagnostics</strong> and paste the result into your post. It never includes your SteamGridDB key.</p>
+
+          <h2 id="about">About</h2>
+
+          <p>UWPHook is open source under the <a href="https://github.com/BrianLima/UWPHook/blob/master/License.md">MIT License</a>. It isn't affiliated with Valve or Microsoft, and a change on their side can break it without warning.</p>
+
+          <p>If you like what I did and want to support me, cheer me up on <a href="https://twitter.com/brianostorm">Twitter</a> or <a href="https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&amp;hosted_button_id=9YPV3FHEFRAUQ">buy me a coffee via PayPal</a>. It helps me keep building open-source tools for you.</p>
+
+          <p>Thanks for your support, and game on!</p>
+        </main>
 
         <aside id="sidebar">
-          <a href="https://github.com/BrianLima/UWPHook/releases" class="button">
+          <a href="https://github.com/BrianLima/UWPHook/releases/latest" class="button">
             <small>Latest Release</small>
             Download
           </a>
-          
-          <a href="https://github.com/BrianLima/UWPHook/zipball/master" class="button">
+
+          <a href="https://github.com/BrianLima/UWPHook/archive/refs/heads/master.zip" class="button">
             <small>Download Source</small>
             .zip file
           </a>
-          
-          <form action="https://www.paypal.com/cgi-bin/webscr" method="post" target="_top">
+
+          <form action="https://www.paypal.com/cgi-bin/webscr" method="post">
             <input type="hidden" name="cmd" value="_s-xclick">
             <input type="hidden" name="hosted_button_id" value="9YPV3FHEFRAUQ">
-            <input type="image" src="https://www.paypalobjects.com/en_US/i/btn/btn_donateCC_LG.gif" border="0" name="submit" alt="PayPal - The safer, easier way to pay online!">
-            <img alt="" border="0" src="https://www.paypalobjects.com/en_US/i/scr/pixel.gif" width="1" height="1">
+            <button type="submit" class="donate">Donate with PayPal</button>
           </form>
 
-          <p class="repo-owner"><a href="https://github.com/BrianLima/UWPHook"></a> UWPHook is maintained by <a href="https://github.com/BrianLima">BrianLima</a>. If you like what i did and find it useful, pay me a coffee with a Paypal donation, it will help me to keep building amazing open source tools for you! Thanks, and game on!</p>
+          <p class="repo-owner">UWPHook is maintained by <a href="https://github.com/BrianLima">BrianLima</a>.</p>
 
-          <p>This page was generated by <a href="https://pages.github.com">GitHub Pages</a> using the Architect theme by <a href="https://twitter.com/jasonlong">Jason Long</a>.</p>
+          <p>Hosted on <a href="https://pages.github.com">GitHub Pages</a>, using the Architect theme by <a href="https://twitter.com/jasonlong">Jason Long</a>.</p>
         </aside>
       </div>
     </div>
-
-  
   </body>
 </html>

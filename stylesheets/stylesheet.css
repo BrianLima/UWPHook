@@ -428,7 +428,7 @@ th {
 
 /* LAYOUT STYLES */
 body {
-  font-family: 'Helvetica Neue', Helvetica, Arial, serif;
+  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
   font-size: 15px;
   font-weight: 400;
   line-height: 1.5;
@@ -450,7 +450,7 @@ a:hover {
 header {
   padding-top: 40px;
   padding-bottom: 40px;
-  font-family: 'sans-serif', 'Helvetica Neue', Helvetica, Arial, serif;
+  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
   background: #2e7bcf url(../images/header-bg.jpg) 0 0 repeat-x;
   border-bottom: solid 1px #275da1;
 }
@@ -466,7 +466,7 @@ header h1 {
   letter-spacing: -1px;
 }
 
-header h2 {
+header .tagline {
   width: 540px;
   margin-top: 0;
   margin-bottom: 0;
@@ -521,7 +521,7 @@ a.button {
   height: 58px;
   padding-top: 22px;
   padding-left: 68px;
-  font-family: 'sans-serif', 'Helvetica Neue', Helvetica, Arial, serif;
+  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
   font-size: 23px;
   line-height: 1.2;
   color: #fff;
@@ -611,10 +611,10 @@ form {
 
 /* GENERAL ELEMENT TYPE STYLES */
 
-#main-content h1 {
+#main-content h2 {
   margin-top: 0;
   margin-bottom: 0;
-  font-family: 'sans-serif', 'Helvetica Neue', Helvetica, Arial, serif;
+  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
   font-size: 2.8em;
   font-weight: normal;
   color: #474747;
@@ -622,48 +622,31 @@ form {
   letter-spacing: -1px;
 }
 
-#main-content h1:before {
+#main-content h2:before {
   padding-right: 0.3em;
   margin-left: -0.9em;
   color: #9ddcff;
   content: "/";
 }
 
-#main-content h2 {
+#main-content h3 {
   margin-bottom: 8px;
-  font-family: 'sans-serif', 'Helvetica Neue', Helvetica, Arial, serif;
+  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
   font-size: 22px;
   font-weight: bold;
   color: #474747;
   text-indent: 4px;
 }
-#main-content h2:before {
+#main-content h3:before {
   padding-right: 0.3em;
   margin-left: -1.5em;
   content: "//";
   color: #9ddcff;
 }
 
-#main-content h3 {
-  margin-top: 24px;
-  margin-bottom: 8px;
-  font-family: 'sans-serif', 'Helvetica Neue', Helvetica, Arial, serif;
-  font-size: 18px;
-  font-weight: bold;
-  color: #474747;
-  text-indent: 3px;
-}
-
-#main-content h3:before {
-  padding-right: 0.3em;
-  margin-left: -2em;
-  content: "///";
-  color: #9ddcff;
-}
-
 #main-content h4 {
   margin-bottom: 8px;
-  font-family: 'sans-serif', 'Helvetica Neue', Helvetica, Arial, serif;
+  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
   font-size: 15px;
   font-weight: bold;
   color: #474747;
@@ -679,7 +662,7 @@ h4:before {
 
 #main-content h5 {
   margin-bottom: 8px;
-  font-family: 'sans-serif', 'Helvetica Neue', Helvetica, Arial, serif;
+  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
   font-size: 14px;
   color: #474747;
   text-indent: 3px;
@@ -693,7 +676,7 @@ h5:before {
 
 #main-content h6 {
   margin-bottom: 8px;
-  font-family: 'sans-serif', 'Helvetica Neue', Helvetica, Arial, serif;
+  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
   font-size: .8em;
   color: #474747;
   text-indent: 3px;
@@ -747,7 +730,6 @@ footer {
   margin-top: 40px;
   font-size: 13px;
   color: #aaa;
-  background: transparent url('../images/hr.png') 0 0 no-repeat;
 }
 
 footer a {
@@ -781,13 +763,13 @@ footer a:hover {
   .inner {
     width: 740px;
   }
-  header h1, header h2 {
+  header h1, header .tagline {
     width: 340px;
   }
   header h1 {
     font-size: 60px;
   }
-  header h2 {
+  header .tagline {
     font-size: 30px;
   }
   #main-content {
@@ -816,13 +798,13 @@ footer a:hover {
   header .inner {
     position: relative;
   }
-  header h1, header h2 {
+  header h1, header .tagline {
     width: 100%;
   }
   header h1 {
     font-size: 48px;
   }
-  header h2 {
+  header .tagline {
     font-size: 24px;
   }
   header a.button {
@@ -879,3 +861,93 @@ footer a:hover {
 /* Mobile Portrait Size to Mobile Landscape Size (devices and browsers) */
 @media only screen and (max-width: 479px) { }
 
+/* UWPHOOK CONTENT */
+
+#main-content h2 {
+  margin-top: 0.6em;
+  margin-bottom: 0.2em;
+  line-height: 1.2;
+}
+
+#main-content h3 {
+  margin-top: 24px;
+}
+
+#main-content img {
+  display: block;
+  height: auto;
+  border-radius: 8px;
+}
+
+#main-content ol {
+  padding-left: 24px;
+  list-style-position: outside;
+}
+
+#main-content li {
+  margin-bottom: 8px;
+}
+
+#main-content li img {
+  margin: 12px 0 20px;
+}
+
+#main-content code {
+  overflow-wrap: anywhere;
+}
+
+.notice {
+  padding: 16px 20px;
+  margin-bottom: 20px;
+  background: #fff8e5;
+  border-left: 4px solid #d99a00;
+}
+
+#main-content .notice h3 {
+  margin-top: 0;
+  text-indent: 0;
+}
+
+#main-content .notice h3:before {
+  content: none;
+}
+
+.notice p:last-child {
+  margin-bottom: 0;
+}
+
+aside#sidebar form {
+  margin-bottom: 20px;
+}
+
+.donate {
+  width: 100%;
+  padding: 10px;
+  font-size: 14px;
+  color: #fff;
+  cursor: pointer;
+  background: #2879d0;
+  border: 0;
+  border-radius: 5px;
+}
+
+.donate:hover {
+  background: #2268b2;
+}
+
+a:focus-visible,
+.donate:focus-visible {
+  outline: 2px solid #275da1;
+  outline-offset: 2px;
+}
+
+@media only screen and (max-width: 767px) {
+  #main-content h2 {
+    font-size: 2em;
+    text-indent: 0;
+  }
+
+  #main-content h3 {
+    text-indent: 0;
+  }
+}
